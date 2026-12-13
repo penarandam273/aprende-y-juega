@@ -1,4 +1,22 @@
-# Aprende y Juega 2.4
+# Aprende y Juega 2.5
+
+## Novedades de la versión 2.5
+- **💻 Programa y crea juegos** (en el inicio): Teacher Owl ahora enseña a programar y a crear videojuegos.
+  - 📘 **Aprende a programar**: ruta de 5 niveles y 30 lecciones (pensar como programador; bloques: eventos, bucles,
+    condicionales, variables y funciones; JavaScript para juegos: lienzo, movimiento, controles, colisiones, gravedad,
+    azar, listas, bucle del juego, sonido y récord; diseño de juegos; lenguajes, motores y cómo publicar). Cada lección
+    tiene explicación para niños y para grandes, código de ejemplo, voz, práctica con estrellas y un reto.
+  - 🕹️ **Taller de juegos**: 6 juegos para jugar y cambiar (Atrapa la fruta, Saltarín, Esquiva los meteoritos, Pong
+    contra Owl, Laberinto y Toca los topos). Se cambian con perillas (velocidad, gravedad, personajes, colores) o
+    editando el código; se guardan en «Mis juegos» y se exportan como archivo .html que abre en cualquier navegador.
+  - ✨ **Owl crea tu juego** (con la clave de Gemini): describes la idea y Owl lo programa. En cualquier juego Owl
+    lo explica, arregla los errores y le hace los cambios que le pidas («que haya monedas doradas»). Los juegos
+    corren en un espacio aislado del resto de la app; para los niños, Owl propone juegos amables, sin violencia.
+  - 💬 **Owl programador**: responde sin internet (bucles, variables, cómo hacer que algo salte, vidas, puntos,
+    enemigos, niveles, Scratch, Roblox, Godot, Unity, Python…) y con Gemini responde cualquier otra pregunta.
+    El «💬 Pregúntale» de Owl sin internet también sabe de programación.
+  - 📖 Diccionario del programador (61 palabras) y 🚀 herramientas para seguir aprendiendo (Scratch, Code.org,
+    MakeCode Arcade, GDevelop, Roblox Studio, Godot, Unity, Pygame, freeCodeCamp).
 
 ## Novedades de la versión 2.4
 - **📚 Biblioteca de inglés (funciona sin internet)**, en el inicio, en Inglés y en Owl Inteligente:
