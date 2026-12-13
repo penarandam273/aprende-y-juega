@@ -13,6 +13,9 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -55,6 +58,8 @@ public class MainActivity extends Activity {
     private static final int REQ_ARCHIVO = 9;
     private ValueCallback<Uri[]> archivoCb;
     private Uri fotoUri;
+    private WebView webImprimir;          // WebView aparte para imprimir o guardar en PDF un documento
+    private Uri ultimoArchivo;            // último documento guardado (para compartirlo)
 
     private WebView web;
     private TextToSpeech tts;
@@ -420,20 +425,25 @@ public class MainActivity extends Activity {
             try {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 boolean image = mime.startsWith("image/");
+                boolean audio = mime.startsWith("audio/");
+                boolean doc = !image && !audio;   // Word, PowerPoint, PDF, texto, HTML: van a Descargas
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, (image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_MUSIC) + "/AprendeYJuega");
-                    Uri collection = image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                    String carpeta = image ? Environment.DIRECTORY_PICTURES : (audio ? Environment.DIRECTORY_MUSIC : Environment.DIRECTORY_DOWNLOADS);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, carpeta + "/AprendeYJuega");
+                    Uri collection = image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                            : (audio ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI);
                     Uri uri = getContentResolver().insert(collection, v);
                     if (uri == null) return "No se pudo guardar";
                     try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                         os.write(bytes);
                     }
-                    return (image ? "Guardado en Galería › Pictures/AprendeYJuega" : "Guardado en Música › AprendeYJuega") + ": " + name;
+                    if (doc) ultimoArchivo = uri;
+                    return (image ? "Guardado en Galería › Pictures/AprendeYJuega" : (audio ? "Guardado en Música › AprendeYJuega" : "Guardado en Descargas › AprendeYJuega")) + ": " + name;
                 } else {
-                    File dir = getExternalFilesDir(image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_MUSIC);
+                    File dir = getExternalFilesDir(image ? Environment.DIRECTORY_PICTURES : (audio ? Environment.DIRECTORY_MUSIC : Environment.DIRECTORY_DOCUMENTS));
                     File f = new File(dir, name);
                     try (FileOutputStream os = new FileOutputStream(f)) {
                         os.write(bytes);
@@ -443,6 +453,63 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "No se pudo guardar: " + e.getMessage();
             }
+        }
+
+        /** Guarda el documento en Descargas y abre «Compartir» (WhatsApp, Drive, correo…). */
+        @JavascriptInterface
+        public String shareFile(String base64, String name, String mime) {
+            String r = saveFile(base64, name, mime);
+            if (Build.VERSION.SDK_INT < 29 || ultimoArchivo == null) return r;
+            final Uri uri = ultimoArchivo;
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Compartir " + name));
+                } catch (Exception ignored) {
+                }
+            });
+            return r;
+        }
+
+        /** Comparte un texto (por ejemplo un resumen) con cualquier app. */
+        @JavascriptInterface
+        public void shareText(String texto, String titulo) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_SUBJECT, titulo);
+                    i.putExtra(Intent.EXTRA_TEXT, texto);
+                    startActivity(Intent.createChooser(i, "Compartir"));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** Abre la ventana de imprimir de Android con un documento HTML (ahí se puede «Guardar como PDF»). */
+        @JavascriptInterface
+        public void printHtml(String html, String titulo) {
+            runOnUiThread(() -> {
+                WebView w = new WebView(MainActivity.this);
+                webImprimir = w;
+                w.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        try {
+                            PrintManager pm = (PrintManager) getSystemService(android.content.Context.PRINT_SERVICE);
+                            String t = (titulo == null || titulo.isEmpty()) ? "Documento" : titulo;
+                            PrintDocumentAdapter ad = view.createPrintDocumentAdapter(t);
+                            pm.print(t, ad, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                        } catch (Exception e) {
+                            web.evaluateJavascript("window.toast && toast('No se pudo abrir imprimir')", null);
+                        }
+                    }
+                });
+                w.loadDataWithBaseURL("https://" + HOST + "/assets/", html, "text/html", "utf-8", null);
+            });
         }
 
         @JavascriptInterface

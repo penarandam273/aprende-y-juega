@@ -1,4 +1,31 @@
-# Aprende y Juega 2.5
+# Aprende y Juega 2.6
+
+## Novedades de la versión 2.6
+- **📚 Tareas con Owl** (en el inicio): el ayudante de tareas de Jana y de cada perfil.
+  - 🦉 **Owl la reconoce**: la saluda por su nombre, sabe si está en bachillerato (grado) o en la universidad
+    (semestre y carrera), le recuerda las tareas que vencen hoy o mañana y lleva su racha de días estudiando.
+  - 🗓️ **Mis tareas**: agenda por materia con fecha de entrega y estado (pendiente, haciéndola, lista).
+  - 🦉 **Ayúdame con una tarea** (escribiendo o con foto): «explícame paso a paso», «dame pistas», «revisa mi
+    respuesta» y «hazme un quiz», con conversación para seguir preguntando.
+  - 📘 **20 materias** de bachillerato y universidad con 127 fichas que funcionan sin internet (matemáticas, cálculo,
+    estadística, lengua y literatura, inglés, biología, química, física, historia, geografía, Constitución, filosofía,
+    ética, religión, economía, tecnología, artística, educación física, investigación con APA/ICONTEC y contabilidad),
+    repaso con tarjetas, quiz y sopa de letras por materia.
+  - 🔎 **Investigar** en 27 bibliotecas y buscadores gratuitos (Wikipedia, Khan Academy, Colombia Aprende,
+    Banrepcultural, Biblioteca Nacional, Cervantes Virtual, Gutenberg, RAE, Fundéu, Google Académico, SciELO,
+    Redalyc, Dialnet, CORE, GeoGebra, Desmos, WolframAlpha, PhET, DANE, Banco de la República, Constitución…).
+  - ✍️ **Taller de escritura**: resúmenes (también sin internet), mapas conceptuales y cuadros sinópticos, ensayos
+    (guía, esquema o borrador, con APA o ICONTEC), redacción y corrección, cuentos y poemas, oratoria con práctica
+    cronometrada, presentaciones con notas del presentador, guiones de video, contenido educativo para redes con
+    reglas de seguridad y sopas de letras para jugar o imprimir con solucionario.
+  - ✝️ **Fe católica**: 21 temas con 86 pasajes (cita e idea explicada), enlaces a la Biblia y al Catecismo del
+    Vaticano y al Evangelio del día, Owl explica pasajes y ayuda con reflexiones, oraciones y lectio divina.
+  - 📤 **Exportar** a Word (.docx), PDF, PowerPoint (.pptx), texto, página web, Markdown y RTF, en formato normal,
+    APA 7 o ICONTEC, con portada opcional; guardar en Descargas, compartir por WhatsApp o correo, o imprimir.
+  - ☁️ **Google de Jana** (Apps Script en `google/tareas-jana`): guarda los trabajos como Documentos de Google en
+    su Drive por materia, sincroniza las tareas entre celulares y envía a papá un resumen de tareas.
+  - El «💬 Pregúntale» de Owl sin internet ahora también responde con las fichas de las materias.
+
 
 ## Novedades de la versión 2.5
 - **💻 Programa y crea juegos** (en el inicio): Teacher Owl ahora enseña a programar y a crear videojuegos.

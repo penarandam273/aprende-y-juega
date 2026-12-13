@@ -1,0 +1,184 @@
+/**
+ * Tareas de Jana · nube de «Aprende y Juega» (Google Apps Script)
+ * Se publica con la cuenta de Google de la estudiante (janamendozap@gmail.com).
+ *
+ * Qué hace:
+ *  - guarda los trabajos de la app como Documentos de Google en la carpeta «Tareas de Jana (Aprende y Juega)», una subcarpeta por materia;
+ *  - sube archivos (Word, PowerPoint, PDF…) a esa misma carpeta;
+ *  - sincroniza la lista de tareas entre celulares;
+ *  - envía a papá un resumen de tareas pendientes y terminadas (a pedido o cada domingo).
+ *
+ * Primera vez:
+ *  1. Ejecuta la función configurarPrimeraVez (menú Ejecutar) y acepta los permisos.
+ *  2. Copia el TOKEN que aparece en el registro de ejecución.
+ *  3. (Opcional) En Configuración del proyecto → Propiedades del script agrega CORREO_PAPA con el correo de papá.
+ *  4. Implementar → Nueva implementación → Aplicación web · Ejecutar como: Yo · Acceso: Cualquier persona.
+ *  5. En la app: Tareas con Owl → ☁️ Google → pega la URL (termina en /exec) y el token.
+ */
+
+const NOMBRE_CARPETA = 'Tareas de Jana (Aprende y Juega)';
+const ARCHIVO_TAREAS = 'tareas-aprende-y-juega.json';
+
+function doGet() {
+  return salida_({ok: true, app: 'Tareas de Jana', version: 1});
+}
+
+function doPost(e) {
+  let p;
+  try { p = JSON.parse(e.postData.contents); } catch (x) { return salida_({ok: false, error: 'Pedido no válido'}); }
+  const token = PropertiesService.getScriptProperties().getProperty('TOKEN_APP');
+  if (!token) return salida_({ok: false, error: 'Falta ejecutar configurarPrimeraVez en el script'});
+  if (!iguales_(String(p.token || ''), token)) return salida_({ok: false, error: 'Token incorrecto'});
+  const candado = LockService.getScriptLock();
+  if (!candado.tryLock(25000)) return salida_({ok: false, error: 'Google está ocupado, intenta en un momento'});
+  try {
+    switch (p.accion) {
+      case 'ping': return salida_({ok: true, correo: Session.getEffectiveUser().getEmail()});
+      case 'guardar_doc': return salida_(guardarDoc_(p.doc || {}));
+      case 'subir_archivo': return salida_(subirArchivo_(p));
+      case 'tareas_sync': return salida_({ok: true, tareas: sincronizar_(p.tareas || [])});
+      case 'resumen_papa': return salida_(enviarResumen_(p.nombre));
+      default: return salida_({ok: false, error: 'Acción desconocida'});
+    }
+  } catch (err) {
+    return salida_({ok: false, error: String(err && err.message || err)});
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+// ---------- utilidades ----------
+function salida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function iguales_(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+function limpio_(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 200); }
+function carpetaRaiz_() {
+  const it = DriveApp.getFoldersByName(NOMBRE_CARPETA);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(NOMBRE_CARPETA);
+}
+function carpetaMateria_(materia) {
+  const raiz = carpetaRaiz_(), nombre = limpio_(materia, 60) || 'General';
+  const it = raiz.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : raiz.createFolder(nombre);
+}
+const texto_ = r => (r || []).map(x => String(x && x.t || '')).join('');
+
+// ---------- Documento de Google a partir de los bloques de la app ----------
+function guardarDoc_(doc) {
+  const titulo = limpio_(doc.titulo, 120) || 'Documento';
+  const d = DocumentApp.create(titulo), cuerpo = d.getBody();
+  cuerpo.appendParagraph(titulo).setHeading(DocumentApp.ParagraphHeading.TITLE);
+  if (doc.materia) cuerpo.appendParagraph(limpio_(doc.materia, 80) + ' · ' + Utilities.formatDate(new Date(), 'America/Bogota', 'dd/MM/yyyy')).setItalic(true);
+  const conFormato = (par, r) => {
+    let pos = 0; const t = par.editAsText();
+    (r || []).forEach(x => {
+      const s = String(x.t || '').replace(/\n/g, ' '); if (!s) return;
+      if (x.b) t.setBold(pos, pos + s.length - 1, true);
+      if (x.i) t.setItalic(pos, pos + s.length - 1, true);
+      pos += s.length;
+    });
+  };
+  (doc.bloques || []).slice(0, 2000).forEach(b => {
+    if (b.t === 'h') cuerpo.appendParagraph(texto_(b.r)).setHeading(b.n === 1 ? DocumentApp.ParagraphHeading.HEADING1 : DocumentApp.ParagraphHeading.HEADING2);
+    else if (b.t === 'p' || b.t === 'cita') {
+      const par = cuerpo.appendParagraph(texto_(b.r).replace(/\n/g, ' ')); if (!par.getText()) return;
+      par.setBold(false).setItalic(b.t === 'cita'); conFormato(par, b.r);
+      if (b.t === 'cita') par.setIndentStart(36);
+    } else if (b.t === 'ul' || b.t === 'ol') {
+      let primero = null;
+      (b.items || []).forEach(r => {
+        const li = cuerpo.appendListItem(texto_(r).replace(/\n/g, ' ') || ' ');
+        li.setGlyphType(b.t === 'ul' ? DocumentApp.GlyphType.BULLET : DocumentApp.GlyphType.NUMBER).setBold(false).setItalic(false);
+        if (primero) li.setListId(primero); else primero = li;
+        conFormato(li, r);
+      });
+    } else if (b.t === 'tabla' && b.enc && b.enc.length) {
+      const n = b.enc.length;
+      const filas = [b.enc.map(String)].concat((b.filas || []).map(f => Array.from({length: n}, (_, k) => String(f[k] == null ? '' : f[k]))));
+      const tabla = cuerpo.appendTable(filas);
+      for (let k = 0; k < n; k++) tabla.getCell(0, k).editAsText().setBold(true);
+    }
+  });
+  // quita el párrafo vacío con el que nace el documento
+  if (cuerpo.getNumChildren() > 1 && cuerpo.getChild(0).asText().getText() === '') cuerpo.getChild(0).removeFromParent();
+  d.saveAndClose();
+  const archivo = DriveApp.getFileById(d.getId());
+  archivo.moveTo(carpetaMateria_(doc.materia));
+  return {ok: true, url: d.getUrl(), id: d.getId()};
+}
+
+function subirArchivo_(p) {
+  const nombre = limpio_(p.nombre, 120) || 'archivo';
+  const bytes = Utilities.base64Decode(String(p.b64 || ''));
+  if (!bytes.length) throw new Error('El archivo llegó vacío');
+  const f = carpetaMateria_(p.materia).createFile(Utilities.newBlob(bytes, limpio_(p.mime, 120) || 'application/octet-stream', nombre));
+  return {ok: true, url: f.getUrl(), id: f.getId()};
+}
+
+// ---------- Lista de tareas compartida entre celulares ----------
+function leerTareas_() {
+  const it = carpetaRaiz_().getFilesByName(ARCHIVO_TAREAS);
+  if (!it.hasNext()) return [];
+  try { const l = JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function guardarTareas_(l) {
+  const raiz = carpetaRaiz_(), it = raiz.getFilesByName(ARCHIVO_TAREAS), txt = JSON.stringify(l);
+  if (it.hasNext()) it.next().setContent(txt); else raiz.createFile(ARCHIVO_TAREAS, txt, MimeType.PLAIN_TEXT);
+}
+function sincronizar_(entrantes) {
+  const mapa = {};
+  leerTareas_().forEach(t => { if (t && t.id) mapa[t.id] = t; });
+  (Array.isArray(entrantes) ? entrantes : []).slice(0, 2000).forEach(t => {
+    if (!t || !t.id) return;
+    const limpia = {id: limpio_(t.id, 40), titulo: limpio_(t.titulo, 90), materia: limpio_(t.materia, 20), detalle: limpio_(t.detalle, 600), entrega: limpio_(t.entrega, 10),
+      estado: ['pendiente', 'haciendo', 'lista'].indexOf(t.estado) >= 0 ? t.estado : 'pendiente', creada: Number(t.creada) || 0, act: Number(t.act) || 0, terminada: Number(t.terminada) || 0, borrada: !!t.borrada};
+    const viejo = mapa[limpia.id];
+    if (!viejo || (Number(viejo.act) || 0) <= limpia.act) mapa[limpia.id] = limpia;
+  });
+  // las borradas se recuerdan 60 días para que no reaparezcan desde otro celular
+  const limite = Date.now() - 60 * 86400000;
+  const lista = Object.keys(mapa).map(k => mapa[k]).filter(t => !(t.borrada && t.act < limite));
+  guardarTareas_(lista);
+  return lista;
+}
+
+// ---------- Resumen para papá ----------
+function enviarResumen_(nombre) {
+  const correo = PropertiesService.getScriptProperties().getProperty('CORREO_PAPA');
+  if (!correo) throw new Error('Falta la propiedad CORREO_PAPA en el script');
+  const quien = limpio_(nombre, 40) || 'Jana';
+  const l = leerTareas_().filter(t => !t.borrada);
+  const hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd');
+  const semana = Date.now() - 7 * 86400000;
+  const pend = l.filter(t => t.estado !== 'lista').sort((a, b) => String(a.entrega || '9999').localeCompare(String(b.entrega || '9999')));
+  const hechas = l.filter(t => t.estado === 'lista' && (Number(t.terminada) || Number(t.act)) >= semana);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const fila = t => '<li><b>' + esc(t.titulo) + '</b>' + (t.entrega ? ' — entrega ' + esc(t.entrega) + (t.entrega < hoy ? ' <span style="color:#c00">(vencida)</span>' : '') : '') + (t.estado === 'haciendo' ? ' · la está haciendo' : '') + '</li>';
+  const html = '<div style="font-family:Arial,sans-serif;font-size:15px">' +
+    '<h2>📚 Tareas de ' + esc(quien) + '</h2>' +
+    '<h3>Pendientes (' + pend.length + ')</h3>' + (pend.length ? '<ul>' + pend.map(fila).join('') + '</ul>' : '<p>¡No tiene tareas pendientes!</p>') +
+    '<h3>Terminadas en los últimos 7 días (' + hechas.length + ')</h3>' + (hechas.length ? '<ul>' + hechas.map(fila).join('') + '</ul>' : '<p>Ninguna registrada.</p>') +
+    '<p style="color:#777;font-size:12px">Enviado por Aprende y Juega · ' + Utilities.formatDate(new Date(), 'America/Bogota', 'dd/MM/yyyy HH:mm') + '</p></div>';
+  MailApp.sendEmail({to: correo, subject: 'Resumen de tareas de ' + quien, htmlBody: html});
+  return {ok: true, a: correo.replace(/^(.).*(@.*)$/, '$1***$2')};
+}
+function resumenSemanal() { enviarResumen_('Jana'); }
+
+// ---------- Configuración (ejecutar desde el editor) ----------
+function configurarPrimeraVez() {
+  const props = PropertiesService.getScriptProperties();
+  let token = props.getProperty('TOKEN_APP');
+  if (!token) { token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8); props.setProperty('TOKEN_APP', token); }
+  carpetaRaiz_();
+  Logger.log('Carpeta lista: ' + NOMBRE_CARPETA);
+  Logger.log('TOKEN para pegar en la app: ' + token);
+  Logger.log(props.getProperty('CORREO_PAPA') ? 'Correo de papá configurado.' : 'Falta CORREO_PAPA (opcional) en Propiedades del script.');
+}
+function instalarResumenSemanal() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'resumenSemanal').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('resumenSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).create();
+  Logger.log('Listo: cada domingo a las 6 p. m. llega el resumen a papá.');
+}
+function cambiarToken() {
+  PropertiesService.getScriptProperties().deleteProperty('TOKEN_APP');
+  configurarPrimeraVez();
+}
