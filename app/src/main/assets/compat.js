@@ -23,6 +23,28 @@
 
   var soporta = function (p, v) { try { return window.CSS && CSS.supports && CSS.supports(p, v); } catch (e) { return false; } };
 
+  // Modo liviano: en tablets de pocos recursos se quitan animaciones, sombras y desenfoques (gastan procesador sin parar).
+  // Se puede forzar con localStorage aj_liviano = '1' o '0' (lo cambia ⚙️ Ajustes).
+  var liv = null;
+  try { var g = localStorage.getItem('aj_liviano'); if (g === '1' || g === '0') liv = g === '1'; } catch (e) { }
+  if (liv === null) {
+    try { liv = !!(window.Android && Android.liviano && Android.liviano()); } catch (e) { liv = false; }
+    if (!liv && navigator.deviceMemory && navigator.deviceMemory <= 2) liv = true;
+    if (!liv && !soporta('aspect-ratio', '1')) liv = true; // motor web viejo = equipo viejo
+  }
+  window.MODO_LIVIANO = liv;
+  if (liv) {
+    document.documentElement.classList.add('liviano');
+    var sl = document.createElement('style');
+    sl.textContent = '.liviano *,.liviano *::before,.liviano *::after{animation:none!important;transition:none!important;' +
+      'box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
+      '.liviano #haciB{filter:none!important}' +
+      '.liviano body.auraHabla .auraAv .b,.liviano .auraAv.habla .b{animation:auraBoca .25s ease-in-out infinite alternate!important}' +
+      '.liviano #haciB.habla .haciBoca,.liviano .haciAv.habla .haciBoca{animation:haciBoca .25s ease-in-out infinite alternate!important}' +
+      '.liviano html{scroll-behavior:auto!important}';
+    (document.head || document.documentElement).appendChild(sl);
+  }
+
   // Espacio entre botones en filas flex (gap en flex llegó en Chrome 84)
   function gapFlex() {
     var d = document.createElement('div');

@@ -65,6 +65,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsListo = false;
+    /** -1 sin respuesta del motor, 0 iniciado bien, otro número = falló al iniciar */
+    private int ttsEstado = -1;
+    private boolean ttsReintento = false;
     private PermissionRequest pendingMic;
     private SpeechRecognizer reconocedor;
     private String idiomaPendiente;
@@ -177,8 +180,30 @@ public class MainActivity extends Activity {
         });
         s.setSupportMultipleWindows(true);
 
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
+        iniciarVoz(null);
+
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.loadUrl("https://" + HOST + "/assets/index.html");
+    }
+
+    /** Arranca el motor de voz. Si el predeterminado falla, prueba con el primero instalado. */
+    private void iniciarVoz(String motor) {
+        TextToSpeech.OnInitListener alIniciar = status -> {
+            ttsEstado = status;
+            if (status != TextToSpeech.SUCCESS) {
+                ttsListo = false;
+                if (!ttsReintento && tts != null) {
+                    ttsReintento = true;
+                    try {
+                        for (TextToSpeech.EngineInfo e : tts.getEngines()) {
+                            if (e.name != null && !e.name.equals(motor)) { final String n = e.name; mano.post(() -> iniciarVoz(n)); return; }
+                        }
+                    } catch (Exception ignored) { }
+                }
+                avisarFaltaVoz();
+                return;
+            }
+            {
                 ttsListo = true;
                 ponerIdioma("es-CO");
                 tts.setSpeechRate(0.95f);
@@ -195,10 +220,16 @@ public class MainActivity extends Activity {
                     }
                 });
             }
-        });
+        };
+        try {
+            if (tts != null) tts.shutdown();
+        } catch (Exception ignored) { }
+        tts = motor == null ? new TextToSpeech(this, alIniciar) : new TextToSpeech(this, alIniciar, motor);
+    }
 
-        web.addJavascriptInterface(new Bridge(), "Android");
-        web.loadUrl("https://" + HOST + "/assets/index.html");
+    /** Le dice a la página que la tablet no puede hablar (para mostrar cómo arreglarlo). */
+    private void avisarFaltaVoz() {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onVozFalta && window.onVozFalta()", null); });
     }
 
     // ---------- Seguridad: páginas para adultos ----------
@@ -425,11 +456,12 @@ public class MainActivity extends Activity {
 
     // ---------- Voz de Owl: todas las frases se encolan de una vez (sin cortes entre español e inglés) ----------
     private void hablarCola(final ArrayList<String[]> segs) {
-        if (tts == null) return;
+        if (tts == null) { avisarFaltaVoz(); return; }
         final int turno = ++turnoCola;
         tts.stop();
         Runnable decir = () -> {
-            if (turno != turnoCola || tts == null || !ttsListo) return;
+            if (turno != turnoCola || tts == null) return;
+            if (!ttsListo) { avisarFaltaVoz(); avisarFinHabla(); return; }
             // Une trozos seguidos del mismo idioma y velocidad, y quita los que no tienen letras
             ArrayList<String[]> unidos = new ArrayList<>();
             for (String[] x : segs) {
@@ -634,6 +666,67 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> hablarCola(nueva));
         }
+        /** Estado del motor de voz: {"estado":0,"listo":true,"motores":["com.google.android.tts"],"es":1,"en":1} */
+        @JavascriptInterface
+        public String estadoVoz() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("estado", ttsEstado);
+                o.put("listo", ttsListo);
+                JSONArray m = new JSONArray();
+                if (tts != null) for (TextToSpeech.EngineInfo e : tts.getEngines()) m.put(e.name);
+                o.put("motores", m);
+                if (tts != null && ttsListo) {
+                    o.put("motor", tts.getDefaultEngine());
+                    o.put("es", tts.isLanguageAvailable(Locale.forLanguageTag("es-CO")));
+                    o.put("en", tts.isLanguageAvailable(Locale.US));
+                }
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        /** Abre Play Store en «Servicios de voz de Google» para instalar o actualizar la voz. */
+        @JavascriptInterface
+        public void instalarVoz() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.tts")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.tts"))); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** Abre la pantalla del motor para descargar las voces (español e inglés). */
+        @JavascriptInterface
+        public void datosVoz() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) {
+                    try { startActivity(new Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** Vuelve a arrancar el motor de voz (después de instalarlo). */
+        @JavascriptInterface
+        public void reiniciarVoz() {
+            ttsReintento = false;
+            runOnUiThread(() -> iniciarVoz(null));
+        }
+
+        /** true en tablets y teléfonos de pocos recursos: la página quita animaciones y sombras. */
+        @JavascriptInterface
+        public boolean liviano() {
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                if (am != null && am.isLowRamDevice()) return true;
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                if (am != null) { am.getMemoryInfo(mi); if (mi.totalMem < 3L * 1024 * 1024 * 1024) return true; }
+            } catch (Exception ignored) { }
+            return Runtime.getRuntime().availableProcessors() <= 4;
+        }
+
         @JavascriptInterface
         public void stopSpeak() {
             turnoCola++;

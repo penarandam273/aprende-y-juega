@@ -75,6 +75,9 @@ function ajustesPapa() {
       <div class="row"><input id="pfNom" placeholder="Nombre" style="flex:2;min-width:120px"><input id="pfEdad" type="number" min="4" max="99" placeholder="Edad" style="flex:1;min-width:70px">
         <select id="pfNivel" style="flex:1;min-width:110px"><option value="nino">Niño/a</option><option value="adulto">Adulto</option></select>
         <input id="pfEmo" placeholder="😀" maxlength="2" style="width:64px"><button id="pfAdd" class="sm">+ Agregar</button></div>
+      <h3 style="margin-top:14px">📱 Tablet: voz y rapidez</h3>
+      <label class="row" style="flex-wrap:nowrap;gap:8px"><input type="checkbox" id="ajLiv" style="width:auto" ${window.MODO_LIVIANO ? 'checked' : ''}><span>Modo liviano (sin animaciones ni sombras: la app va más rápida en tablets sencillas)</span></label>
+      <div class="row" style="margin-top:6px"><button class="sec sm" id="ajVoz">🔊 Revisar la voz de Aura</button></div>
       <h3 style="margin-top:14px">PIN de papá</h3>
       <input id="ajPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="${a.pin ? 'PIN guardado (escribe otro para cambiarlo)' : 'Crea un PIN de 4 a 8 números'}">
       <div class="row" style="margin-top:12px"><button id="ajOk">💾 Guardar</button><button class="sec" id="ajProbar">🧪 Probar Aura</button><button class="sec" data-cerrar>Cerrar</button></div>
@@ -101,6 +104,8 @@ function ajustesPapa() {
         if (pin) { if (!/^\d{4,8}$/.test(pin)) { toast('El PIN debe tener de 4 a 8 números'); return false; } v.pin = pin; }
         AJ.set(v); pintarPerfil(); return true;
       };
+      $('#ajVoz').onclick = () => { cerrarModal(); if (typeof avisoVoz === 'function') avisoVoz(true); };
+      $('#ajLiv').onchange = e => { try { localStorage.setItem('aj_liviano', e.target.checked ? '1' : '0'); } catch (x) { } toast('Se aplica al abrir de nuevo la app'); setTimeout(() => location.reload(), 900); };
       $('#ajOk').onclick = () => { if (guardar()) { cerrarModal(); toast('Ajustes guardados ✅'); const v = history.state || 'home'; if (v === 'home' || v === 'owlia') (R[v] || R.home)(); } };
       $('#ajProbar').onclick = async () => {
         if (!guardar()) return;

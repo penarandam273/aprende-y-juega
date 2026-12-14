@@ -24,3 +24,61 @@ function auraHablando(ms) {
   document.body.classList.add('auraHabla');
   clearTimeout(auraHablando.t); auraHablando.t = setTimeout(() => document.body.classList.remove('auraHabla'), Math.min(15000, ms));
 }
+
+// ---------- Voz de Aura: si la tablet no puede hablar, se explica cómo arreglarlo ----------
+function estadoVoz() {
+  try { return (typeof Android !== 'undefined' && Android.estadoVoz) ? JSON.parse(Android.estadoVoz()) : null; } catch (e) { return null; }
+}
+// Qué le falta a la voz: null si todo está bien
+function faltaVoz() {
+  const e = estadoVoz();
+  if (!e) return null;
+  if (e.estado === -1) return null; // el motor todavía está arrancando
+  if (!e.listo) return e.motores && e.motores.length ? 'motor' : 'sinMotor';
+  if (typeof e.es === 'number' && e.es < 0) return 'espanol';
+  return null;
+}
+function avisoVoz(forzar) {
+  const f = faltaVoz();
+  if (!f && !forzar) return;
+  if (avisoVoz.abierto || typeof modal !== 'function') return;
+  if (!forzar) { // no molestar a Jana todo el tiempo: una vez cada 6 horas
+    const ult = +(localStorage.getItem('aj_avisoVoz') || 0);
+    if (Date.now() - ult < 6 * 3600e3) return;
+    localStorage.setItem('aj_avisoVoz', String(Date.now()));
+  }
+  avisoVoz.abierto = true;
+  const txt = {
+    sinMotor: 'Esta tablet <b>no tiene instalado el motor de voz</b>.',
+    motor: 'El motor de voz de la tablet <b>no arrancó</b>.',
+    espanol: 'A la voz de la tablet <b>le falta el español</b>.'
+  }[f] || '✅ La voz está lista.';
+  modal(`<h2>${auraAv(40)} La voz de Aura</h2>
+    <p>${txt}</p>
+    <p class="muted">Papá: con la tablet conectada a internet, toca <b>Instalar voz de Google</b>, actualízala en Play Store y vuelve aquí. Luego toca <b>Descargar voces</b> y baja <b>Español</b> e <b>Inglés (Estados Unidos)</b>.</p>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button id="vzI">📥 Instalar voz de Google</button>
+      <button class="sec" id="vzD">🗣️ Descargar voces (español e inglés)</button>
+      <button class="sec" id="vzP">🔊 Probar la voz</button>
+      <button class="sec" data-cerrar>Cerrar</button>
+    </div><div id="vzM" class="muted" style="margin-top:6px"></div>`, m => {
+    m.querySelector('#vzI').onclick = () => Android.instalarVoz();
+    m.querySelector('#vzD').onclick = () => Android.datosVoz();
+    m.querySelector('#vzP').onclick = () => {
+      const msg = m.querySelector('#vzM');
+      try { Android.reiniciarVoz(); } catch (e) { }
+      msg.textContent = 'Probando…';
+      setTimeout(() => {
+        const g = faltaVoz();
+        msg.textContent = g ? '🔇 Todavía no puede hablar. Revisa los pasos de arriba.' : '✅ ¡Lista! Debes escuchar a Aura.';
+        if (!g) speak('¡Hola! Soy Aura. Ya puedo hablar contigo.');
+      }, 2500);
+    };
+  });
+  const cerrar = document.getElementById('modal');
+  if (cerrar) new MutationObserver((r, o) => { if (!document.getElementById('modal')) { avisoVoz.abierto = false; o.disconnect(); } }).observe(document.body, {childList: true});
+}
+window.onVozFalta = () => avisoVoz(false);
+// Al volver de Play Store, el motor se reinicia solo
+document.addEventListener('visibilitychange', () => { if (!document.hidden && faltaVoz()) try { Android.reiniciarVoz(); } catch (e) { } });
+setTimeout(() => avisoVoz(false), 5000);
