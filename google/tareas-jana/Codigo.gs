@@ -38,6 +38,10 @@ function doPost(e) {
       case 'subir_archivo': return salida_(subirArchivo_(p));
       case 'tareas_sync': return salida_({ok: true, tareas: sincronizar_(p.tareas || [])});
       case 'resumen_papa': return salida_(enviarResumen_(p.nombre));
+      case 'traer': return salida_(traer_(p.url));
+      case 'haci_memoria': return salida_(guardarMemoria_(p.perfil, p.memoria));
+      case 'haci_memoria_leer': return salida_({ok: true, memoria: leerMemoria_(p.perfil)});
+      case 'recordatorios_activar': return salida_(activarRecordatorios_());
       default: return salida_({ok: false, error: 'Acción desconocida'});
     }
   } catch (err) {
@@ -162,6 +166,47 @@ function enviarResumen_(nombre) {
   return {ok: true, a: correo.replace(/^(.).*(@.*)$/, '$1***$2')};
 }
 function resumenSemanal() { enviarResumen_('Jana'); }
+
+// ---------- Haci: bibliotecas gratuitas, memoria y recordatorios ----------
+// Solo trae contenido de bibliotecas abiertas y conocidas (para que el navegador de la app no se bloquee por CORS).
+const DOMINIOS_LIBRES = ['es.wikipedia.org', 'en.wikipedia.org', 'gutendex.com', 'www.gutenberg.org', 'gutenberg.org', 'api.dictionaryapi.dev',
+  'opentdb.com', 'restcountries.com', 'openlibrary.org', 'es.wikisource.org', 'es.wiktionary.org', 'en.wiktionary.org'];
+function traer_(url) {
+  const u = String(url || '');
+  const m = u.match(/^https:\/\/([^\/?#]+)/);
+  if (!m || DOMINIOS_LIBRES.indexOf(m[1].toLowerCase()) < 0) throw new Error('Esa dirección no está en las bibliotecas permitidas');
+  const r = UrlFetchApp.fetch(u, {muteHttpExceptions: true, followRedirects: true, headers: {'User-Agent': 'AprendeYJuega-Haci/1.0'}});
+  if (r.getResponseCode() >= 400) throw new Error('La biblioteca respondió ' + r.getResponseCode());
+  const texto = r.getContentText('UTF-8');
+  return {ok: true, texto: texto.length > 2000000 ? texto.slice(0, 2000000) : texto};
+}
+function archivoMemoria_(perfil) { return 'haci-memoria-' + (limpio_(perfil, 40).replace(/[^\wáéíóúñ -]/gi, '') || 'estudiante') + '.json'; }
+function guardarMemoria_(perfil, memoria) {
+  const raiz = carpetaRaiz_(), nombre = archivoMemoria_(perfil), txt = JSON.stringify(memoria || {}).slice(0, 500000);
+  const it = raiz.getFilesByName(nombre);
+  if (it.hasNext()) it.next().setContent(txt); else raiz.createFile(nombre, txt, MimeType.PLAIN_TEXT);
+  return {ok: true};
+}
+function leerMemoria_(perfil) {
+  const it = carpetaRaiz_().getFilesByName(archivoMemoria_(perfil));
+  if (!it.hasNext()) return null;
+  try { return JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); } catch (e) { return null; }
+}
+// Cada tarde revisa las tareas que vencen mañana y manda un recordatorio al correo de la estudiante
+function recordatoriosDiarios() {
+  const correo = Session.getEffectiveUser().getEmail();
+  const manana = Utilities.formatDate(new Date(Date.now() + 86400000), 'America/Bogota', 'yyyy-MM-dd');
+  const l = leerTareas_().filter(t => !t.borrada && t.estado !== 'lista' && t.entrega === manana);
+  if (!l.length) return;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  MailApp.sendEmail({to: correo, subject: '⏰ Haci: mañana entregas ' + l.length + ' tarea' + (l.length > 1 ? 's' : ''),
+    htmlBody: '<div style="font-family:Arial;font-size:15px"><p>¡Hola! Soy Haci ✨. Mañana tienes que entregar:</p><ul>' + l.map(t => '<li><b>' + esc(t.titulo) + '</b></li>').join('') + '</ul><p>¡Tú puedes! Abre Aprende y Juega y te ayudo.</p></div>'});
+}
+function activarRecordatorios_() {
+  const ya = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'recordatoriosDiarios');
+  if (!ya) ScriptApp.newTrigger('recordatoriosDiarios').timeBased().everyDays(1).atHour(17).create();
+  return {ok: true, mensaje: ya ? 'Los recordatorios ya estaban activos ⏰' : 'Listo: cada tarde Haci revisa las tareas de mañana y avisa por correo ⏰'};
+}
 
 // ---------- Configuración (ejecutar desde el editor) ----------
 function configurarPrimeraVez() {

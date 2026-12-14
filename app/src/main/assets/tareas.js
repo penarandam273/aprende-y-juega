@@ -161,6 +161,7 @@ R.tareas = function () {
       <button class="tile" onclick="tFe()"><span class="em" style="background:#EEE9FF">✝️</span>Fe católica<small>Pasajes y oraciones</small></button>
       <button class="tile" onclick="tDocs()"><span class="em" style="background:#E3F8EE">🗂️</span>Mis documentos<small>${tGet('docs', []).length} guardados</small></button>
       <button class="tile" onclick="tEstudio()"><span class="em" style="background:#FFF1CC">⏱️</span>Modo estudio<small>25 min de concentración</small></button>
+      <button class="tile" onclick="tDocNuevo()"><span class="em" style="background:#DCEFFF">📝</span>Documento nuevo<small>Escribe y exporta a Word o PDF</small></button>
     </div>`;
   if (!est.nivel && PERFIL.actual()) setTimeout(() => { if (history.state === 'tareas' && !tEst().nivel) tPerfil(); }, 400);
 };
@@ -636,6 +637,53 @@ function tFeReflexion(b, cita, tema) {
 }
 function tOraciones() {
   modal(`<h2>🙏 Oraciones</h2>${TAR_ORACIONES.map(o => `<details style="margin:8px 0"><summary><b>${esc(o[0])}</b></summary><p>${esc(o[1])}</p><button class="sec sm" onclick="speak(${esc(JSON.stringify(o[1]))})">🔊 Escuchar</button></details>`).join('')}<div class="row"><button class="sec" data-cerrar>Cerrar</button></div>`);
+}
+
+// ---------- Documento nuevo (mini procesador de texto) ----------
+function tDocNuevo() {
+  tLimpiar(); TAR_ACTIVO = true;
+  view.innerHTML = tCab('📝 Documento nuevo') + `<div class="card">
+    <input id="dnT" maxlength="90" placeholder="Título del trabajo" value="Mi trabajo">
+    <div style="margin-top:6px">${tSelMateria('dnM', '')}</div>
+    <div class="row" style="gap:4px;flex-wrap:wrap;margin:8px 0" id="dnBar">
+      <button class="sec sm" data-c="bold" title="Negrita"><b>B</b></button><button class="sec sm" data-c="italic" title="Cursiva"><i>I</i></button>
+      <button class="sec sm" data-c="underline" title="Subrayado"><u>U</u></button><button class="sec sm" data-c="h3" title="Subtítulo">T</button>
+      <button class="sec sm" data-c="p" title="Párrafo">¶</button><button class="sec sm" data-c="insertUnorderedList" title="Viñetas">• Lista</button>
+      <button class="sec sm" data-c="insertOrderedList" title="Numerada">1. Lista</button><button class="sec sm" data-c="tabla" title="Tabla">▦ Tabla</button>
+      <button class="sec sm" data-c="undo" title="Deshacer">↩</button><button class="sec sm" data-c="owl" title="Pedir ayuda a Owl">🦉 Mejorar</button>
+    </div><div id="dnR"></div></div>`;
+  tResultado($('#dnR'), '<p>Escribe aquí tu trabajo…</p>', 'Mi trabajo', '');
+  const el = $('#tarTxt'); el.contentEditable = 'true'; el.style.minHeight = '45vh'; el.style.outline = '2px dashed #C9BDFB';
+  const borrador = tGet('borrador', null);
+  if (borrador && borrador.html) { el.innerHTML = borrador.html; $('#dnT').value = borrador.titulo || 'Mi trabajo'; toast('Abrí tu último borrador'); }
+  el.addEventListener('focus', () => { if (el.innerText.trim() === 'Escribe aquí tu trabajo…') el.innerHTML = '<p><br></p>'; }, {once: true});
+  const sincroniza = () => { TAR_DOC.titulo = $('#dnT').value.trim() || 'Mi trabajo'; const m = tMateria($('#dnM').value); TAR_DOC.materia = m ? m.n : ''; tSet('borrador', {titulo: TAR_DOC.titulo, html: el.innerHTML}); };
+  el.addEventListener('input', sincroniza); $('#dnT').oninput = sincroniza; $('#dnM').onchange = sincroniza;
+  $('#dnBar').querySelectorAll('[data-c]').forEach(b => b.onmousedown = e => e.preventDefault());
+  $('#dnBar').querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    const c = b.dataset.c; el.focus();
+    if (c === 'h3' || c === 'p') document.execCommand('formatBlock', false, c);
+    else if (c === 'tabla') document.execCommand('insertHTML', false, '<table><tr><th>Columna 1</th><th>Columna 2</th></tr><tr><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td></tr></table><p><br></p>');
+    else if (c === 'owl') {
+      const txt = el.innerText.trim(); if (txt.length < 20) return toast('Escribe un poco más para que Owl te ayude');
+      modal(`<h2>🦉 ¿Qué hago con tu texto?</h2><div class="grid"><button class="tile" data-o="corrige">✍️ Corregir ortografía</button><button class="tile" data-o="mejora">✨ Mejorar la redacción</button><button class="tile" data-o="ideas">💡 Darme ideas para seguir</button><button class="tile" data-o="apa">📝 Revisar citas y referencias</button></div><div class="row" style="margin-top:8px"><button class="sec" data-cerrar>Cerrar</button></div>`, m => {
+        m.querySelectorAll('[data-o]').forEach(x => x.onclick = () => {
+          cerrarModal();
+          const pedidos = {corrige: 'Corrige ortografía, tildes y puntuación de este texto. Devuélvelo corregido completo con el mismo formato y, al final, una lista corta de los errores.', mejora: 'Mejora la redacción de este texto manteniendo las ideas y la voz de la estudiante. Devuélvelo completo y al final explica en 3 viñetas qué cambiaste.', ideas: 'Lee este trabajo y dame ideas concretas para continuarlo y mejorarlo (estructura, argumentos, ejemplos). No lo reescribas.', apa: 'Revisa si este trabajo cita sus fuentes y cómo mejorar las citas y referencias en normas APA 7. No inventes fuentes.'};
+          const caja = document.createElement('div'); $('#dnR').appendChild(caja);
+          TAR_ACTIVO = true;
+          conIA(() => pensando(b, async () => {
+            caja.innerHTML = '<div class="owlm">🦉 Pensando…</div>';
+            const h = limpiarHtml(await IA.llamar([{text: pedidos[x.dataset.o] + '\n\nTexto:\n' + txt}], {max: 4000, onText: t => { caja.innerHTML = '<div class="owlm">' + limpiarHtml(t) + '</div>'; }}));
+            caja.innerHTML = `<div class="owlm" style="background:#FFF8E6">${h}</div>${x.dataset.o === 'corrige' || x.dataset.o === 'mejora' ? '<button class="sm" id="dnUsar" style="margin-top:6px">Usar este texto en mi documento</button>' : ''}`;
+            const u = caja.querySelector('#dnUsar'); if (u) u.onclick = () => { el.innerHTML = h; sincroniza(); caja.remove(); toast('Listo, ya está en tu documento'); };
+          }));
+        });
+      });
+    } else document.execCommand(c, false, null);
+    sincroniza();
+  });
+  sincroniza();
 }
 
 // ---------- Mis documentos ----------

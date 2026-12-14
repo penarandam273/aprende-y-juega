@@ -22,6 +22,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -194,6 +195,25 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/assets/index.html");
     }
 
+    /** Busca una voz femenina instalada para el idioma (sirve para la voz de Haci). */
+    private Voice vozMujer(String tag) {
+        try {
+            String lang = Locale.forLanguageTag(tag).getLanguage();
+            Voice mejor = null;
+            for (Voice v : tts.getVoices()) {
+                if (v.getLocale() == null || !lang.equals(v.getLocale().getLanguage())) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
+                String n = v.getName().toLowerCase(Locale.ROOT);
+                boolean mujer = n.contains("female") || n.contains("-sfb") || n.contains("-esf") || n.contains("-eea") || n.contains("-eee") || n.contains("-sfc") || n.contains("-tpf") || n.contains("-iob") || n.contains("-iog");
+                if (!mujer) continue;
+                if (mejor == null || (v.getLocale().toLanguageTag().equalsIgnoreCase(tag) && !mejor.getLocale().toLanguageTag().equalsIgnoreCase(tag))) mejor = v;
+            }
+            return mejor;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void ponerIdioma(String tag) {
         if (tts == null || !ttsListo) return;
         Locale l = Locale.forLanguageTag(tag);
@@ -363,13 +383,20 @@ public class MainActivity extends Activity {
             for (String[] x : segs) {
                 String t = x[0] == null ? "" : x[0].trim();
                 if (!t.matches("(?s).*[\\p{L}\\d].*")) continue;
+                String aura = x.length > 3 ? x[3] : "0";
                 String[] u = unidos.isEmpty() ? null : unidos.get(unidos.size() - 1);
-                if (u != null && u[1].equals(x[1]) && u[2].equals(x[2])) u[0] = u[0] + " " + t;
-                else unidos.add(new String[]{t, x[1], x[2]});
+                if (u != null && u[1].equals(x[1]) && u[2].equals(x[2]) && u[3].equals(aura)) u[0] = u[0] + " " + t;
+                else unidos.add(new String[]{t, x[1], x[2], aura});
             }
             int n = 0;
             for (String[] x : unidos) {
                 ponerIdioma(x[1]);
+                if ("1".equals(x[3])) {
+                    // Voz de Haci: voz femenina y un tono un poco más alto, como Aura
+                    Voice f = vozMujer(x[1]);
+                    if (f != null) tts.setVoice(f);
+                    tts.setPitch(1.12f);
+                } else tts.setPitch(1f);
                 float v = 1f;
                 try { v = Float.parseFloat(x[2]); } catch (Exception ignored) { }
                 tts.setSpeechRate(v);
@@ -518,6 +545,15 @@ public class MainActivity extends Activity {
         }
 
         /** Lee en otro idioma, por ejemplo "en-US" para Teacher Owl. velocidad: 0.6 lento, 0.9 normal. */
+        /** Habla con la voz de Haci (femenina, cálida). idioma: "es-CO" o "en-US". */
+        @JavascriptInterface
+        public void speakAura(String text, String idioma) {
+            if (text == null) return;
+            ArrayList<String[]> uno = new ArrayList<>();
+            uno.add(new String[]{text, idioma == null || idioma.isEmpty() ? "es-CO" : idioma, idioma != null && idioma.startsWith("en") ? "0.9" : "1.0", "1"});
+            runOnUiThread(() -> hablarCola(uno));
+        }
+
         @JavascriptInterface
         public void speakLang(String text, String idioma, float velocidad) {
             hablar(text, idioma, velocidad);
@@ -531,7 +567,7 @@ public class MainActivity extends Activity {
                 JSONArray arr = new JSONArray(json);
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
-                    nueva.add(new String[]{o.optString("t"), o.optString("l", "es-CO"), String.valueOf((float) o.optDouble("v", 1))});
+                    nueva.add(new String[]{o.optString("t"), o.optString("l", "es-CO"), String.valueOf((float) o.optDouble("v", 1)), o.optBoolean("a", false) ? "1" : "0"});
                 }
             } catch (JSONException e) {
                 return;

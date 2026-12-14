@@ -1,4 +1,23 @@
-# Aprende y Juega 2.6
+# Aprende y Juega 2.7
+
+## Novedades de la versión 2.7
+- **✨ Haci**, una burbuja con avatar de aura que está en todas las pantallas (se puede mover; papá la apaga con su PIN):
+  - Ayuda en cualquier pantalla, abre secciones por ti («abre ajedrez», «quiero hacer la tarea») y, si algo falla, avisa y
+    ofrece volver al inicio o recargar.
+  - **Razona ante tareas complejas**: busca primero en varias bibliotecas a la vez (fichas de materias, Saberes de Haci,
+    lo guardado en la tablet, calculadora, diccionario de inglés, Wikipedia, REST Countries y Open Library), luego razona
+    paso a paso con Gemini citando las fuentes. Cada consulta tiene tiempo límite y respuesta de respaldo: no se cuelga.
+  - **Aprende sola con la estudiante**: recuerda temas, aciertos, errores y palabras de inglés; arma el plan del día y,
+    con Gemini, resume cómo aprende para adaptarse. Solo guarda cómo aprende, nunca datos personales. Se guarda en Drive.
+  - **Profesora de inglés**: palabras del día con repaso espaciado (niveles A0 a B2), escucha y elige, pronunciación con
+    el micrófono, conversación en inglés con correcciones y trivia en inglés.
+  - **Bibliotecas gratuitas** para usar sin internet: Wikipedia, libros clásicos del Proyecto Gutenberg (lector con voz),
+    diccionario de inglés en línea y Open Trivia DB.
+  - Voz femenina cálida (si el teléfono la tiene) para Haci.
+- **📝 Documento nuevo** en Tareas con Owl: procesador de texto con negrita, títulos, listas y tablas; Owl corrige,
+  mejora la redacción, da ideas y revisa citas; se guarda solo y se exporta a Word, PDF o PowerPoint.
+- Nube «Tareas de Jana»: Haci guarda su memoria en Drive, trae libros sin bloqueos y activa recordatorios por correo.
+
 
 ## Novedades de la versión 2.6
 - **📚 Tareas con Owl** (en el inicio): el ayudante de tareas de Jana y de cada perfil.
