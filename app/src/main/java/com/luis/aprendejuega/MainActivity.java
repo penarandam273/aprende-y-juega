@@ -65,8 +65,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsListo = false;
-    /** -1 sin respuesta del motor, 0 iniciado bien, otro número = falló al iniciar */
-    private int ttsEstado = -1;
+    /** -100 sin respuesta del motor todavía, 0 iniciado bien, -1 falló al iniciar */
+    private int ttsEstado = -100;
     private boolean ttsReintento = false;
     private PermissionRequest pendingMic;
     private SpeechRecognizer reconocedor;
@@ -188,6 +188,7 @@ public class MainActivity extends Activity {
 
     /** Arranca el motor de voz. Si el predeterminado falla, prueba con el primero instalado. */
     private void iniciarVoz(String motor) {
+        ttsEstado = -100;
         TextToSpeech.OnInitListener alIniciar = status -> {
             ttsEstado = status;
             if (status != TextToSpeech.SUCCESS) {

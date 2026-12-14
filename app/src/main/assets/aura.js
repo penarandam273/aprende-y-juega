@@ -33,7 +33,7 @@ function estadoVoz() {
 function faltaVoz() {
   const e = estadoVoz();
   if (!e) return null;
-  if (e.estado === -1) return null; // el motor todavía está arrancando
+  if (e.estado === -100) return null; // el motor todavía está arrancando
   if (!e.listo) return e.motores && e.motores.length ? 'motor' : 'sinMotor';
   if (typeof e.es === 'number' && e.es < 0) return 'espanol';
   return null;
