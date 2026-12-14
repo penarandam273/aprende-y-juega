@@ -167,19 +167,9 @@ function enviarResumen_(nombre) {
 }
 function resumenSemanal() { enviarResumen_('Jana'); }
 
-// ---------- Haci: bibliotecas gratuitas, memoria y recordatorios ----------
-// Solo trae contenido de bibliotecas abiertas y conocidas (para que el navegador de la app no se bloquee por CORS).
-const DOMINIOS_LIBRES = ['es.wikipedia.org', 'en.wikipedia.org', 'gutendex.com', 'www.gutenberg.org', 'gutenberg.org', 'api.dictionaryapi.dev',
-  'opentdb.com', 'restcountries.com', 'openlibrary.org', 'es.wikisource.org', 'es.wiktionary.org', 'en.wiktionary.org'];
-function traer_(url) {
-  const u = String(url || '');
-  const m = u.match(/^https:\/\/([^\/?#]+)/);
-  if (!m || DOMINIOS_LIBRES.indexOf(m[1].toLowerCase()) < 0) throw new Error('Esa dirección no está en las bibliotecas permitidas');
-  const r = UrlFetchApp.fetch(u, {muteHttpExceptions: true, followRedirects: true, headers: {'User-Agent': 'AprendeYJuega-Haci/1.0'}});
-  if (r.getResponseCode() >= 400) throw new Error('La biblioteca respondió ' + r.getResponseCode());
-  const texto = r.getContentText('UTF-8');
-  return {ok: true, texto: texto.length > 2000000 ? texto.slice(0, 2000000) : texto};
-}
+// ---------- Haci: memoria y recordatorios ----------
+// Los libros y artículos de bibliotecas gratuitas los descarga la app directamente (no hace falta permiso extra en Google).
+function traer_() { throw new Error('La nube no descarga bibliotecas; la app lo hace directamente desde el equipo'); }
 function archivoMemoria_(perfil) { return 'haci-memoria-' + (limpio_(perfil, 40).replace(/[^\wáéíóúñ -]/gi, '') || 'estudiante') + '.json'; }
 function guardarMemoria_(perfil, memoria) {
   const raiz = carpetaRaiz_(), nombre = archivoMemoria_(perfil), txt = JSON.stringify(memoria || {}).slice(0, 500000);
@@ -228,8 +218,3 @@ function cambiarToken() {
   configurarPrimeraVez();
 }
 
-// Ejecutar una vez desde el editor para autorizar que Haci traiga libros y artículos de bibliotecas gratuitas
-function autorizarBibliotecas() {
-  const r = traer_('https://es.wikipedia.org/api/rest_v1/page/summary/Sol');
-  Logger.log('Bibliotecas listas: ' + JSON.parse(r.texto).title);
-}
