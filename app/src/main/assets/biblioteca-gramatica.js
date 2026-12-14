@@ -1,5 +1,5 @@
 // ===== v2.4: Biblioteca de inglés — gramática, verbos irregulares y frases útiles =====
-// Teacher Owl usa esto para explicar sin internet. Lo que va entre <b></b> se lee con voz inglesa.
+// Teacher Aura usa esto para explicar sin internet. Lo que va entre <b></b> se lee con voz inglesa.
 
 const GRAMATICA = [
   {id: 'tobe', e: '🙋', t: 'El verbo to be (ser / estar)', claves: ['to be', 'tobe', 'verbo ser', 'verbo estar', 'am is are', ' am ', ' is ', ' are '],

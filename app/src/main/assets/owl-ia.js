@@ -1,16 +1,16 @@
-// ===== v2.2: Teacher Owl inteligente 🦉✨ =====
+// ===== v2.2: Teacher Aura inteligente 🔮✨ =====
 // Pregúntale lo que quieras, traduce fotos, crea oraciones, arma planes de estudio y mundos para aprender.
 
-SECCIONES.splice(1, 0, {id: 'owlia', t: 'Owl Inteligente', e: '🦉', c: '#FFF1CC', d: 'Pregunta, fotos, planes y mundos'});
+SECCIONES.splice(1, 0, {id: 'owlia', t: 'Aura Inteligente', e: '🔮', c: '#FFF1CC', d: 'Pregunta, fotos, planes y mundos'});
 
-const owlVolver = () => `<button class="sec sm" onclick="go('owlia')">← Owl</button>`;
+const owlVolver = () => `<button class="sec sm" onclick="go('owlia')">← Aura</button>`;
 const titulo = t => { $('#title').textContent = t; };
 
 R.owlia = function () {
   const p = PERFIL.actual();
   view.innerHTML = `
     <div class="card" style="background:linear-gradient(135deg,#FFF1CC,#fff)">
-      ${owlBox(`<b>Hello${p ? ', ' + esc(p.nombre) : ''}!</b> Soy Teacher Owl. Ahora puedo explicarte lo que quieras, leer tus fotos, inventar oraciones, armarte un plan y crear mundos para aprender jugando.`)}
+      ${owlBox(`<b>Hello${p ? ', ' + esc(p.nombre) : ''}!</b> Soy Teacher Aura. Ahora puedo explicarte lo que quieras, leer tus fotos, inventar oraciones, armarte un plan y crear mundos para aprender jugando.`)}
       ${IA.lista() ? '' : '<p class="muted" style="margin-top:8px">⚠️ Para pensar necesito la clave de Gemini.</p><button style="width:100%" onclick="ajustesPapa()">🔑 Poner la clave de Gemini</button>'}
     </div>
     <div class="grid">
@@ -26,13 +26,13 @@ R.owlia = function () {
 
 // ---------- 💬 Pregúntame lo que quieras ----------
 function owlPregunta() {
-  limpiar(); titulo('Pregúntale a Owl');
+  limpiar(); titulo('Pregúntale a Aura');
   const hist = PERFIL.get('owl_chat', []).filter(m => m && m.parts && String(m.parts[0]?.text || '').trim()).slice(-16);
   PERFIL.set('owl_chat', hist);
   const ideas = PERFIL.esNino()
     ? ['¿Cómo funciona el verbo to be?', '¿Cuándo se usa do y does?', 'Enséñame los colores en inglés', '¿Qué es un sustantivo?']
     : ['Explícame el present perfect', 'Diferencia entre make y do', '¿Cuándo se usa la tilde diacrítica?', 'Dame 5 phrasal verbs útiles'];
-  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">💬 Pregúntale a Owl</h2>${owlVolver()}</div>
+  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">💬 Pregúntale a Aura</h2>${owlVolver()}</div>
     <div id="chat" class="chatbox" style="height:380px;margin-top:10px"></div>
     <div class="row" style="margin-top:8px">${ideas.map(x => `<button class="sec sm" data-idea="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="preg" placeholder="Escribe tu pregunta…" style="flex:1;min-width:0">
@@ -40,8 +40,8 @@ function owlPregunta() {
     <div class="row" style="margin-top:6px"><button class="sec sm" id="borrarP">🧹 Empezar de nuevo</button></div></div>`;
   const caja = $('#chat');
   const pintar = () => {
-    caja.innerHTML = (hist.length ? '' : `<div class="msg owl">🦉 Pregúntame lo que quieras de inglés, de español o de tus tareas. Te lo explico con ejemplos.</div>`)
-      + hist.map(m => m.role === 'user' ? `<div class="msg yo">${txtSeguro(m.parts[0].text)}</div>` : `<div class="msg owl">🦉 ${limpiarHtml(m.parts[0].text)} <button class="sec sm" data-oir>🔊</button></div>`).join('');
+    caja.innerHTML = (hist.length ? '' : `<div class="msg owl">🔮 Pregúntame lo que quieras de inglés, de español o de tus tareas. Te lo explico con ejemplos.</div>`)
+      + hist.map(m => m.role === 'user' ? `<div class="msg yo">${txtSeguro(m.parts[0].text)}</div>` : `<div class="msg owl">🔮 ${limpiarHtml(m.parts[0].text)} <button class="sec sm" data-oir>🔊</button></div>`).join('');
     caja.querySelectorAll('[data-oir]').forEach(b => b.onclick = () => owlHabla(b.parentElement.innerHTML));
     caja.scrollTop = caja.scrollHeight;
   };
@@ -52,12 +52,12 @@ function owlPregunta() {
       $('#preg').value = '';
       const antes = hist.slice(-12);
       hist.push({role: 'user', parts: [{text: q}]}); pintar();
-      caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="pens">🦉 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
+      caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="pens">🔮 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
       $('#envP').disabled = true;
       try {
-        // La respuesta se va viendo mientras Owl la escribe
+        // La respuesta se va viendo mientras Aura la escribe
         const r = await IA.flujo(q + '\n\nExplícalo paso a paso, con 2 o 3 ejemplos y, si sirve, una mini práctica al final. Sé breve: máximo 180 palabras.', {historial: antes, max: 1500},
-          t => { const el = $('#pens'); if (el) { el.innerHTML = '🦉 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } });
+          t => { const el = $('#pens'); if (el) { el.innerHTML = '🔮 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } });
         hist.push({role: 'model', parts: [{text: r}]});
         PERFIL.set('owl_chat', hist.slice(-30)); pintar(); owlHabla(r);
       } catch (e) {
@@ -80,7 +80,7 @@ function owlPregunta() {
 function owlFoto() {
   limpiar(); titulo('Traducir una foto');
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📷 Traducir una foto</h2>${owlVolver()}</div>
-    <p class="muted">Toma una foto de un libro, una tarea o un letrero. Owl lee el texto, lo traduce y te explica las palabras difíciles.</p>
+    <p class="muted">Toma una foto de un libro, una tarea o un letrero. Aura lee el texto, lo traduce y te explica las palabras difíciles.</p>
     <div class="row"><select id="dir" style="flex:1"><option value="auto">Detectar idioma y traducir</option><option value="es">Traducir al español</option><option value="en">Traducir al inglés</option></select></div>
     <div class="row" style="margin-top:8px"><button id="tomar">📸 Tomar o elegir foto</button></div>
     <input type="file" id="fotoIn" accept="image/*" capture="environment" hidden>
@@ -116,7 +116,7 @@ function owlOraciones() {
     ? ['to be (am, is, are)', 'presente simple', 'can (poder)', 'presente continuo (-ing)', 'pasado simple', 'there is / there are']
     : ['present simple', 'present continuous', 'past simple', 'present perfect', 'future (will / going to)', 'conditionals', 'passive voice', 'modal verbs'];
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">✏️ Hacer oraciones</h2>${owlVolver()}</div>
-    <p class="muted">Escribe una palabra o un tema y elige el tiempo. Owl inventa oraciones en inglés con su traducción.</p>
+    <p class="muted">Escribe una palabra o un tema y elige el tiempo. Aura inventa oraciones en inglés con su traducción.</p>
     <input id="orPal" placeholder="Palabra o tema (ej: dog, mi casa, fútbol)">
     <div class="row" style="margin-top:8px"><select id="orTiempo" style="flex:2">${tiempos.map(t => `<option>${t}</option>`).join('')}</select>
       <select id="orTipo" style="flex:1"><option value="afirmativas">Afirmativas</option><option value="negativas">Negativas</option><option value="preguntas">Preguntas</option><option value="mezcla">Mezcla</option></select></div>
@@ -160,7 +160,7 @@ function armarOraciones(lista) {
 // ---------- 🗓️ Mi plan de estudios (uno por usuario) ----------
 const ACTIVIDADES_APP = () => [
   ...INGLES.map(u => ({id: 'en:' + u.id, t: 'Inglés: ' + u.t})),
-  {id: 'owl:pregunta', t: 'Preguntarle a Owl un tema'}, {id: 'owl:oraciones', t: 'Hacer oraciones con Owl'}, {id: 'owl:mundos', t: 'Mundos para aprender'},
+  {id: 'owl:pregunta', t: 'Preguntarle a Aura un tema'}, {id: 'owl:oraciones', t: 'Hacer oraciones con Aura'}, {id: 'owl:mundos', t: 'Mundos para aprender'},
   {id: 'escribir', t: 'Escribir mejor (corrector, ensayos)'}, ...SECCIONES.filter(s => !['owlia', 'ingles', 'escribir'].includes(s.id)).map(s => ({id: s.id, t: s.t}))
 ];
 function irActividad(id) {
@@ -177,13 +177,13 @@ function owlPlan() {
   const plan = PERFIL.get('plan', null), hechos = PERFIL.get('plan_hechos', {});
   const total = plan ? plan.dias.reduce((s, d) => s + d.tareas.length, 0) : 0, listos = Object.keys(hechos).length;
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🗓️ Plan de ${esc(p.nombre)}</h2>${owlVolver()}</div>
-    ${plan ? `<p class="muted">${txtSeguro(plan.objetivo)} · ${listos}/${total} hechas</p><div class="bar"><i style="width:${total ? Math.round(listos * 100 / total) : 0}%;background:var(--ok)"></i></div>` : '<p class="muted">Owl arma un plan semanal según la edad, lo que quieres aprender y el tiempo que tienes. Usa las actividades de la app.</p>'}
+    ${plan ? `<p class="muted">${txtSeguro(plan.objetivo)} · ${listos}/${total} hechas</p><div class="bar"><i style="width:${total ? Math.round(listos * 100 / total) : 0}%;background:var(--ok)"></i></div>` : '<p class="muted">Aura arma un plan semanal según la edad, lo que quieres aprender y el tiempo que tienes. Usa las actividades de la app.</p>'}
     <details ${plan ? '' : 'open'} style="margin-top:10px"><summary><b>${plan ? '🔄 Hacer un plan nuevo' : '✨ Crear mi plan'}</b></summary>
       <div style="display:grid;gap:8px;margin-top:8px">
         <input id="plObj" placeholder="¿Qué quieres aprender? (ej: inglés para el colegio, multiplicar, escribir sin errores)" value="${plan ? esc(plan.meta || '') : ''}">
         <div class="row"><select id="plMin" style="flex:1"><option value="15">15 min al día</option><option value="20" selected>20 min al día</option><option value="30">30 min al día</option><option value="45">45 min al día</option></select>
         <select id="plDias" style="flex:1"><option value="3">3 días por semana</option><option value="5" selected>5 días por semana</option><option value="7">Todos los días</option></select></div>
-        <button id="plGo">✨ Armar plan con Owl</button></div></details></div>
+        <button id="plGo">✨ Armar plan con Aura</button></div></details></div>
     ${plan ? plan.dias.map((d, di) => `<div class="card"><h3>${txtSeguro(d.dia)} · ${txtSeguro(d.tema)}</h3>${d.tareas.map((t, ti) => {
       const k = di + '-' + ti, h = hechos[k];
       return `<div class="lib"><label style="display:flex;gap:8px;align-items:center;flex:1"><input type="checkbox" data-k="${k}" ${h ? 'checked' : ''} style="width:22px;height:22px;flex:none"><span style="${h ? 'text-decoration:line-through;opacity:.6' : ''}">${txtSeguro(t.texto)} <small class="muted">· ${Number(t.minutos) || 10} min</small></span></label>${t.actividad ? `<button class="sm" data-ir="${esc(t.actividad)}">Ir ▶</button>` : ''}</div>`;
@@ -213,7 +213,7 @@ function owlMundos() {
   const mundos = PERFIL.get('mundos', []);
   const ideas = ['Isla de los animales en inglés', 'Castillo de las tablas de multiplicar', 'Selva de los verbos en inglés', 'Espacio de las palabras con tilde', 'Océano de los planetas'];
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🌍 Mundos para aprender</h2>${owlVolver()}</div>
-    <p class="muted">Owl crea un mundo de aventura con 5 lugares. En cada lugar hay una lección corta y un reto. ¡Gana estrellas y desbloquea el siguiente!</p>
+    <p class="muted">Aura crea un mundo de aventura con 5 lugares. En cada lugar hay una lección corta y un reto. ¡Gana estrellas y desbloquea el siguiente!</p>
     <input id="muTema" placeholder="¿Sobre qué quieres tu mundo? (ej: dinosaurios en inglés)">
     <div class="row" style="margin-top:6px">${ideas.map(x => `<button class="sec sm" data-mi="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button id="muGo">✨ Crear mundo</button></div></div>

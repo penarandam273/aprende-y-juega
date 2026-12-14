@@ -24,7 +24,7 @@ async function copiarTxt(t) { try { await navigator.clipboard.writeText(t); toas
 function escCorrector() {
   limpiar(); titulo('Corrector ortográfico');
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🔍 Corrector ortográfico</h2>${escVolver()}</div>
-    <p class="muted">Escribe o pega tu texto en español. Owl corrige la ortografía, las tildes y la puntuación, y te explica cada regla.</p>
+    <p class="muted">Escribe o pega tu texto en español. Aura corrige la ortografía, las tildes y la puntuación, y te explica cada regla.</p>
     <textarea id="coTxt" rows="7" placeholder="Ej: ayer fuimos al parke y bimos un arbol muy grande"></textarea>
     <div class="row" style="margin-top:8px"><button id="coGo">🔍 Corregir</button><button class="sec" id="coFoto">📸 Desde una foto</button></div>
     <input type="file" id="coIn" accept="image/*" capture="environment" hidden><div id="coRes"></div></div>`;
@@ -56,7 +56,7 @@ function escEnsayo() {
   limpiar(); titulo('Creador de ensayos');
   const nino = PERFIL.esNino();
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📝 Creador de ensayos</h2>${escVolver()}</div>
-    <p class="muted">${nino ? 'Owl te da las ideas, el orden y frases para empezar. ¡Tú lo escribes y luego Owl te lo revisa!' : 'Owl arma el esquema y redacta el ensayo con la extensión y el tipo que elijas.'}</p>
+    <p class="muted">${nino ? 'Aura te da las ideas, el orden y frases para empezar. ¡Tú lo escribes y luego Aura te lo revisa!' : 'Aura arma el esquema y redacta el ensayo con la extensión y el tipo que elijas.'}</p>
     <input id="enTema" placeholder="Tema (ej: el cuidado del agua, la tecnología en el colegio)">
     <div class="row" style="margin-top:8px"><select id="enTipo" style="flex:1"><option value="argumentativo">Argumentativo (doy mi opinión)</option><option value="expositivo">Expositivo (explico un tema)</option><option value="narrativo">Narrativo (cuento algo)</option><option value="descriptivo">Descriptivo (describo)</option></select>
       <select id="enLargo" style="flex:1"><option value="corto">Corto (3 párrafos)</option><option value="medio" selected>Medio (5 párrafos)</option><option value="largo">Largo (7 párrafos)</option></select></div>
@@ -76,7 +76,7 @@ Responde SOLO JSON: {"titulo": string, "tesis": idea principal en una frase, "es
       ${r.ejemplo_intro ? `<h3>✨ Ejemplo de inicio</h3><div class="owlm">${txtSeguro(r.ejemplo_intro)}</div>` : ''}
       ${(r.consejos || []).length ? `<h3>💡 Consejos</h3><ul>${r.consejos.map(c => `<li>${txtSeguro(c)}</li>`).join('')}</ul>` : ''}
       ${modo === 'guia' ? `<h3>✍️ Ahora escríbelo tú</h3><textarea id="enMio" rows="8" placeholder="Escribe tu ensayo aquí siguiendo el esquema…">${esc(PERFIL.get('ensayo_borrador', ''))}</textarea>
-        <div class="row" style="margin-top:6px"><button id="enRev">🦉 Revisar mi ensayo</button></div><div id="enRevRes"></div>` : ''}`;
+        <div class="row" style="margin-top:6px"><button id="enRev">🔮 Revisar mi ensayo</button></div><div id="enRevRes"></div>` : ''}`;
     if ($('#enCop')) $('#enCop').onclick = () => copiarTxt(`${r.titulo}\n\n${r.ensayo}`);
     if ($('#enMio')) {
       $('#enMio').oninput = () => PERFIL.set('ensayo_borrador', $('#enMio').value);
@@ -98,7 +98,7 @@ Responde SOLO JSON: {"titulo": string, "tesis": idea principal en una frase, "es
 function escParafraseo() {
   limpiar(); titulo('Parafraseo');
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🔁 Parafraseo</h2>${escVolver()}</div>
-    <p class="muted">Escribe una frase o un párrafo y Owl lo dice con otras palabras, sin cambiar la idea.</p>
+    <p class="muted">Escribe una frase o un párrafo y Aura lo dice con otras palabras, sin cambiar la idea.</p>
     <textarea id="paTxt" rows="6" placeholder="Pega aquí el texto"></textarea>
     <div class="row" style="margin-top:8px"><button id="paGo">🔁 Parafrasear</button></div><div id="paRes"></div></div>`;
   $('#paGo').onclick = () => conIA(async () => {
@@ -112,12 +112,12 @@ function escParafraseo() {
   });
 }
 
-// ---------- 📖 Diccionario (explicación de Owl + enlace oficial a la RAE) ----------
+// ---------- 📖 Diccionario (explicación de Aura + enlace oficial a la RAE) ----------
 function escDiccionario() {
   limpiar(); titulo('Diccionario');
   const recientes = PERFIL.get('dic_recientes', []);
   view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📖 Diccionario</h2>${escVolver()}</div>
-    <p class="muted">Busca una palabra en español. Owl te la explica fácil y puedes abrir la definición oficial en el Diccionario de la Real Academia Española.</p>
+    <p class="muted">Busca una palabra en español. Aura te la explica fácil y puedes abrir la definición oficial en el Diccionario de la Real Academia Española.</p>
     <div class="row" style="flex-wrap:nowrap"><input id="diPal" placeholder="Escribe una palabra" style="flex:1;min-width:0" autocapitalize="none"><button id="diGo">Buscar</button></div>
     ${recientes.length ? `<div class="row" style="margin-top:8px">${recientes.map(w => `<button class="sec sm" data-dw="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}
     <div id="diRes"></div></div>`;
@@ -127,23 +127,23 @@ function escDiccionario() {
     const rae = 'https://dle.rae.es/' + encodeURIComponent(w);
     $('#diRes').innerHTML = `<div class="row" style="margin-top:12px"><a class="link" href="${rae}" target="_blank" rel="noopener"><button class="sm">📖 Ver «${esc(w)}» en la RAE (oficial)</button></a></div>`;
     const l = [w, ...PERFIL.get('dic_recientes', []).filter(x => x !== w)].slice(0, 8); PERFIL.set('dic_recientes', l);
-    if (!IA.lista()) { $('#diRes').insertAdjacentHTML('beforeend', '<p class="muted">Con la inteligencia de Owl activada (⚙️ Ajustes) también te la explico aquí.</p>'); return; }
+    if (!IA.lista()) { $('#diRes').insertAdjacentHTML('beforeend', '<p class="muted">Con la inteligencia de Aura activada (⚙️ Ajustes) también te la explico aquí.</p>'); return; }
     pensando($('#diGo'), () => IA.json(`Explica la palabra en español "${w}" ${nivelTxt()}. Es una explicación propia, no copies el texto del diccionario de la RAE.
 Responde SOLO JSON: {"palabra": la palabra bien escrita (con tilde si lleva), "existe": true o false, "tipo": sustantivo/verbo/adjetivo…, "silabas": separada en sílabas con guiones, "significados": [1 a 3 significados explicados con tus palabras], "ejemplos": [2 oraciones de ejemplo], "sinonimos": [hasta 4], "antonimos": [hasta 3], "en_ingles": traducción al inglés, "nota": dato curioso u ortográfico corto (opcional)}`)).then(r => {
       if (!r) return;
-      // Si Owl corrige cómo se escribe (por ejemplo «arbol» → «árbol»), el enlace a la RAE usa la palabra correcta
+      // Si Aura corrige cómo se escribe (por ejemplo «arbol» → «árbol»), el enlace a la RAE usa la palabra correcta
       const bien = String(r.palabra || '').trim().toLowerCase();
       if (bien && bien !== w && /^[a-záéíóúüñ\s-]{1,40}$/i.test(bien)) { const a = $('#diRes a'); if (a) { a.href = 'https://dle.rae.es/' + encodeURIComponent(bien); a.querySelector('button').textContent = `📖 Ver «${bien}» en la RAE (oficial)`; } }
       $('#diRes').insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:12px;background:#FAF9FF">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">${txtSeguro(r.palabra || w)}</h2><button class="sec sm" id="diOir">🔊</button></div>
         <small class="muted">${txtSeguro(r.tipo || '')}${r.silabas ? ' · ' + txtSeguro(r.silabas) : ''}${r.en_ingles ? ' · 🇬🇧 <b>' + txtSeguro(r.en_ingles) + '</b>' : ''}</small>
-        ${r.existe === false ? '<p>⚠️ Owl no reconoce esa palabra. Revisa cómo se escribe o búscala en la RAE.</p>' : ''}
+        ${r.existe === false ? '<p>⚠️ Aura no reconoce esa palabra. Revisa cómo se escribe o búscala en la RAE.</p>' : ''}
         <ol>${(r.significados || []).map(x => `<li>${txtSeguro(x)}</li>`).join('')}</ol>
         ${(r.ejemplos || []).length ? `<b>Ejemplos</b><ul>${r.ejemplos.map(x => `<li><i>${txtSeguro(x)}</i></li>`).join('')}</ul>` : ''}
         ${(r.sinonimos || []).length ? `<div><b>Sinónimos:</b> ${r.sinonimos.map(txtSeguro).join(', ')}</div>` : ''}
         ${(r.antonimos || []).length ? `<div><b>Antónimos:</b> ${r.antonimos.map(txtSeguro).join(', ')}</div>` : ''}
         ${r.nota ? `<p class="muted">💡 ${txtSeguro(r.nota)}</p>` : ''}
-        <p class="muted" style="font-size:12px">Explicación de Teacher Owl, no es la definición oficial. Para la oficial toca «Ver en la RAE».</p></div>`);
+        <p class="muted" style="font-size:12px">Explicación de Teacher Aura, no es la definición oficial. Para la oficial toca «Ver en la RAE».</p></div>`);
       $('#diOir').onclick = () => speak(`${r.palabra || w}. ${(r.significados || [])[0] || ''}`);
       stars(1);
     });

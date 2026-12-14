@@ -1,4 +1,4 @@
-// Aprende y Juega · «Tareas con Owl»: datos que funcionan sin internet.
+// Aprende y Juega · «Tareas con Aura»: datos que funcionan sin internet.
 // Materias de bachillerato y universidad con fichas clave, bibliotecas gratuitas, herramientas de escritura,
 // pasajes bíblicos católicos por tema (cita + idea explicada con palabras propias + enlace oficial) y oraciones.
 'use strict';
@@ -248,14 +248,14 @@ const TAR_MATERIAS = [
     ]}
 ];
 
-// ---------- Herramientas de escritura y creación (con Owl e IA) ----------
+// ---------- Herramientas de escritura y creación (con Aura e IA) ----------
 const TAR_TALLER = [
   {id: 'resumen', n: 'Resúmenes y esquemas', e: '🧾', c: '#DCEFFF', d: 'Pega un texto o toma foto: resumen, ideas clave, mapa conceptual o cuadro sinóptico.'},
   {id: 'ensayo', n: 'Ensayos', e: '📝', c: '#FFF1CC', d: 'Tesis, argumentos, introducción, desarrollo, conclusión y referencias.'},
-  {id: 'redaccion', n: 'Redacción y corrección', e: '✍️', c: '#DDF5E8', d: 'Cartas, informes, crónicas, noticias, reseñas; Owl corrige ortografía y estilo.'},
+  {id: 'redaccion', n: 'Redacción y corrección', e: '✍️', c: '#DDF5E8', d: 'Cartas, informes, crónicas, noticias, reseñas; Aura corrige ortografía y estilo.'},
   {id: 'cuento', n: 'Cuentos y poemas', e: '📚', c: '#FFDDEE', d: 'Inventa historias, fábulas, mitos y poemas paso a paso.'},
-  {id: 'oratoria', n: 'Oratoria y exposiciones', e: '🎤', c: '#FFE3D8', d: 'Discurso, guion de exposición, práctica con cronómetro y consejos de Owl.'},
-  {id: 'presentacion', n: 'Presentaciones (diapositivas)', e: '📽️', c: '#E9E1FF', d: 'Owl arma las diapositivas y las exportas a PowerPoint o PDF.'},
+  {id: 'oratoria', n: 'Oratoria y exposiciones', e: '🎤', c: '#FFE3D8', d: 'Discurso, guion de exposición, práctica con cronómetro y consejos de Aura.'},
+  {id: 'presentacion', n: 'Presentaciones (diapositivas)', e: '📽️', c: '#E9E1FF', d: 'Aura arma las diapositivas y las exportas a PowerPoint o PDF.'},
   {id: 'video', n: 'Guiones de video', e: '🎬', c: '#DCEFFF', d: 'Escenas, tomas, narración y música para un video de clase.'},
   {id: 'contenido', n: 'Creadora de contenido', e: '🌟', c: '#FFF1CC', d: 'Ideas para reels educativos, guion, títulos y hashtags, con reglas de seguridad.'},
   {id: 'sopa', n: 'Sopa de letras y repaso', e: '🔤', c: '#DDF5E8', d: 'Sopa de letras con las palabras de tu tema, para jugar o imprimir.'}

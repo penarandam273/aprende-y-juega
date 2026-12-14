@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private String idiomaPendiente;
     // Voz: cada pedido nuevo cancela el anterior (turno). Teacher Owl habla español y dice las palabras en inglés.
     private volatile int turnoCola = 0;
+    private volatile String ultimoId = "";   // id de la última frase que se mandó a hablar
     private final Handler mano = new Handler(Looper.getMainLooper());
     private long finEscucha = 0;              // cuándo soltó el micrófono (para no hablar encima)
     private ArrayList<String> parciales = new ArrayList<>();
@@ -103,6 +104,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (HOST.equals(u.getHost())) return false;
+                if (!urlSegura(u.toString())) { avisoPaginaBloqueada(); return true; }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u));
                 } catch (Exception ignored) {
@@ -163,6 +165,7 @@ public class MainActivity extends Activity {
             public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
                 WebView.HitTestResult r = view.getHitTestResult();
                 String url = r != null ? r.getExtra() : null;
+                if (url != null && !urlSegura(url)) { avisoPaginaBloqueada(); return false; }
                 if (url != null) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
@@ -186,13 +189,62 @@ public class MainActivity extends Activity {
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String id) { }
                     @Override public void onError(String id) { }
-                    @Override public void onDone(String id) { }
+                    @Override public void onDone(String id) {
+                        // Cuando termina la última frase de la cola, avisa a la página (modo conversación de Haci)
+                        if (id != null && id.equals(ultimoId)) avisarFinHabla();
+                    }
                 });
             }
         });
 
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("https://" + HOST + "/assets/index.html");
+    }
+
+    // ---------- Seguridad: páginas para adultos ----------
+    private static final String[] DOMINIOS_ADULTOS = {"pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "redtube.com", "youporn.com",
+            "onlyfans.com", "brazzers.com", "chaturbate.com", "stripchat.com", "livejasmin.com", "bongacams.com", "cam4.com", "spankbang.com",
+            "eporner.com", "motherless.com", "rule34.xxx", "nhentai.net", "e-hentai.org", "fapello.com", "erome.com", "tube8.com", "porn.com",
+            "beeg.com", "txxx.com", "hqporner.com", "xxx.com"};
+    private static final java.util.regex.Pattern HOST_ADULTO = java.util.regex.Pattern.compile(
+            "(^|[.\\-])(porn\\w*|p0rn\\w*|xxx\\w*|sex\\w*|s3x\\w*|adult\\w*|nsfw\\w*|nude\\w*|naked\\w*|hentai\\w*|erotic\\w*|xvideos?|xnxx|xhamster|redtube|youporn|onlyfans|camgirl\\w*|milf\\w*|escort\\w*|strip\\w*)([.\\-]|$)");
+    private static final java.util.regex.Pattern PEDIDO_ADULTO = java.util.regex.Pattern.compile(
+            "\\bp+o+r+n\\w*|\\bxxx\\b|\\bhentai\\b|\\bnsfw\\b|\\bonly ?fans\\b|\\bnudes\\b|\\bsexy\\b|\\berotic\\w*|\\bmasturb\\w*"
+                    + "|\\bsex (video|videos|tape|chat|pics?|movie|movies|cam|cams)\\b|\\bvideos? (de )?sexo\\b|\\bsexo (gratis|en vivo|caliente|explicito)\\b"
+                    + "|\\b(desnud\\w*|naked|nude)\\b.*\\b(foto|fotos|video|videos|imagen|imagenes|pic|pics|photo|photos|chica|chicas|mujer|mujeres|girl|girls)\\b"
+                    + "|\\b(foto|fotos|video|videos|imagen|imagenes|pic|pics|photo|photos)\\b.*\\b(desnud\\w*|naked|nude)\\b|\\bpaginas? (para|de) adultos\\b|\\bcontenido (para )?adultos\\b");
+
+    /** true si la dirección no es de adultos (dominio conocido, palabras en el dominio o en lo que se busca). */
+    static boolean urlSegura(String url) {
+        try {
+            Uri u = Uri.parse(url);
+            String esquema = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+            if (!esquema.equals("http") && !esquema.equals("https")) return true;
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
+            if (host.startsWith("www.")) host = host.substring(4);
+            if (host.endsWith(".xxx") || host.endsWith(".porn") || host.endsWith(".sex") || host.endsWith(".adult")) return false;
+            for (String d : DOMINIOS_ADULTOS) if (host.equals(d) || host.endsWith("." + d)) return false;
+            String sinFin = host.replaceAll("\\.[a-z]+$", "");
+            if (HOST_ADULTO.matcher(sinFin).find()) return false;
+            StringBuilder pedido = new StringBuilder(u.getPath() == null ? "" : u.getPath().replaceAll("[/_\\-+]+", " "));
+            for (String k : new String[]{"q", "query", "search", "search_query", "srsearch", "p", "text", "k", "keywords"}) {
+                String v = u.getQueryParameter(k);
+                if (v != null) pedido.append(' ').append(v);
+            }
+            String t = java.text.Normalizer.normalize(pedido.toString().toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").replace('0', 'o').replace('3', 'e').replace('@', 'a').replaceAll("[^a-z0-9ñ ]+", " ");
+            return !PEDIDO_ADULTO.matcher(t).find();
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void avisoPaginaBloqueada() {
+        runOnUiThread(() -> web.evaluateJavascript("window.toast && toast('🛡️ Esa página no es para niñas y niños'); try{SEGURIDAD.alerta('página bloqueada')}catch(e){}", null));
+    }
+
+    private void avisarFinHabla() {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onHablaFin && window.onHablaFin()", null); });
     }
 
     /** Busca una voz femenina instalada para el idioma (sirve para la voz de Haci). */
@@ -401,10 +453,12 @@ public class MainActivity extends Activity {
                 try { v = Float.parseFloat(x[2]); } catch (Exception ignored) { }
                 tts.setSpeechRate(v);
                 for (String parte : partir(x[0])) {
+                    ultimoId = "t" + turno + "_" + n;
                     tts.speak(parte, n == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "t" + turno + "_" + n);
                     n++;
                 }
             }
+            if (n == 0) avisarFinHabla();
         };
         // Si el micrófono acaba de soltarse, se espera un poco para que la voz no salga cortada
         long espera = 450 - (SystemClock.uptimeMillis() - finEscucha);
@@ -545,6 +599,12 @@ public class MainActivity extends Activity {
         }
 
         /** Lee en otro idioma, por ejemplo "en-US" para Teacher Owl. velocidad: 0.6 lento, 0.9 normal. */
+        /** true mientras el teléfono está leyendo en voz alta (lo usa el modo conversación de Haci). */
+        @JavascriptInterface
+        public boolean hablando() {
+            return tts != null && tts.isSpeaking();
+        }
+
         /** Habla con la voz de Haci (femenina, cálida). idioma: "es-CO" o "en-US". */
         @JavascriptInterface
         public void speakAura(String text, String idioma) {

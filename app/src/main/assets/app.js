@@ -33,6 +33,9 @@ function saveBlob(blob, name) {
   const r = new FileReader(); r.onload = () => saveDataUrl(r.result, name); r.readAsDataURL(blob);
 }
 function speak(text) {
+  // La voz de la app es la de Aura (voz femenina cálida si el teléfono la tiene)
+  if (typeof auraHablando === 'function') auraHablando(600 + String(text || '').length * 60);
+  if (hasAndroid() && Android.speakAura) { Android.speakAura(String(text || ''), 'es-CO'); return; }
   if (hasAndroid() && Android.speak) { Android.speak(text); return; }
   if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; u.rate = .95; speechSynthesis.speak(u); }
   else toast('Tu teléfono no tiene lectura en voz alta');

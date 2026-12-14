@@ -1,8 +1,8 @@
-// ===== Inglés para niños con Teacher Owl 🦉 =====
-// Teacher Owl es un tutor que funciona sin internet: revisa lo que el niño escribe y dice,
+// ===== Inglés para niños con Teacher Aura 🔮 =====
+// Teacher Aura es un tutor que funciona sin internet: revisa lo que el niño escribe y dice,
 // explica el error en español, da pistas, y recuerda qué palabras le cuestan para repasarlas.
 
-SECCIONES.unshift({id: 'ingles', t: 'Inglés con Teacher Owl', e: '🦉', c: '#E3F8EE', d: `${INGLES.length} temas · palabras, frases y voz`});
+SECCIONES.unshift({id: 'ingles', t: 'Inglés con Teacher Aura', e: '🔮', c: '#E3F8EE', d: `${INGLES.length} temas · palabras, frases y voz`});
 
 const limpiar = () => { if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; } stopSpeak(); window.scrollTo(0, 0); };
 const enTemas = () => `<button class="sec" onclick="go('ingles')">← Temas</button>`;
@@ -31,7 +31,7 @@ function escucharEn(alOir, alFallar, idioma = 'en-US') {
   try { Android.listen(idioma); } catch (e) { alFallar('No se pudo usar el micrófono'); }
 }
 
-// ---------- Memoria de Teacher Owl (repaso espaciado) ----------
+// ---------- Memoria de Teacher Aura (repaso espaciado) ----------
 const hoy = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
 const SRS = {
   data() { return store.get('en_srs', {}); },
@@ -64,7 +64,7 @@ const PROG = {
   estrellasTema(u) { const p = this.get(u); return ['escucha', 'escribe', 'habla', 'conversa', 'frases'].reduce((s, a) => s + (p[a] || 0), 0) + (p.examen >= 80 ? 3 : 0); }
 };
 
-// ---------- El cerebro de Teacher Owl ----------
+// ---------- El cerebro de Teacher Aura ----------
 const normEn = s => String(s).toLowerCase().replace(/[’'`´]/g, '').replace(/[^a-z0-9\s-]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const vozNorm = s => normEn(s).split(' ').map(w => /^\d+$/.test(w) && +w <= 20 ? NUM[+w] : w).join(' ');
@@ -97,8 +97,8 @@ function pasos(a, b) {
 const donde = (j, n) => j === 0 ? 'al principio' : j >= n - 1 ? 'al final' : 'en el medio';
 
 const OWL = {
-  bien: ['¡Excelente! 🌟', '¡Perfecto! 🎉', '¡Muy bien! 👏', '¡Lo lograste! 💪', '¡Eres un crack! 🦉', '¡Great job! 🏆', '¡Fantástico! ✨'],
-  animo: ['¡Casi! Tú puedes 💪', 'Vamos otra vez, estás cerca 🦉', 'Equivocarse es parte de aprender 🌱'],
+  bien: ['¡Excelente! 🌟', '¡Perfecto! 🎉', '¡Muy bien! 👏', '¡Lo lograste! 💪', '¡Eres un crack! 🔮', '¡Great job! 🏆', '¡Fantástico! ✨'],
+  animo: ['¡Casi! Tú puedes 💪', 'Vamos otra vez, estás cerca 🔮', 'Equivocarse es parte de aprender 🌱'],
   azar(l) { return l[rand(l.length)]; },
 
   // Pistas de ortografía inglesa que confunden a los niños que hablan español
@@ -194,7 +194,7 @@ const OWL = {
   }
 };
 
-// Burbuja de Teacher Owl
+// Burbuja de Teacher Aura
 // {palabra} en un mensaje = palabra en inglés (se ve en negrita y se lee con voz inglesa)
 const marcarIngles = h => String(h).replace(/\{([^{}<>]+)\}/g, '<b>$1</b>');
 function owl(html, tipo, op = {}) {
@@ -205,7 +205,7 @@ function owl(html, tipo, op = {}) {
   if (!op.mudo) owlHabla(el.innerHTML, op.despues, op.lento);
 }
 
-// ---------- Teacher Owl habla en español (y dice las palabras en inglés con voz inglesa) ----------
+// ---------- Teacher Aura habla en español (y dice las palabras en inglés con voz inglesa) ----------
 const OWL_VOZ = {
   on() { return store.get('owl_voz', true); },
   cambiar() { store.set('owl_voz', !this.on()); return this.on(); }
@@ -239,30 +239,30 @@ function owlHabla(html, despues, lento) {
   if (despues) segs.push({t: despues, l: 'en-US', v: lento ? .6 : .85});
   hablarSecuencia(segs);
 }
-const owlBox = (txt) => `<div class="owlb"><div class="owli">🦉</div><div class="owlm" id="owl">${txt}</div></div>`;
+const owlBox = (txt) => `<div class="owlb"><div class="owli">${auraAv(52)}</div><div class="owlm" id="owl">${txt}</div></div>`;
 
 // ---------- Pantalla principal de inglés ----------
 R.ingles = function () {
   const pend = SRS.pendientes().length, aprend = SRS.aprendidas();
   view.innerHTML = `
     <div class="card" style="background:linear-gradient(135deg,#E3F8EE,#fff)">
-      ${owlBox(`<b>Hello! I am Teacher Owl.</b><br>Soy tu profe de inglés. Te ayudo a escuchar, escribir y hablar. Ya aprendiste <b>${aprend}</b> palabras.`)}
+      ${owlBox(`<b>Hello! I am Teacher Aura.</b><br>Soy tu profe de inglés. Te ayudo a escuchar, escribir y hablar. Ya aprendiste <b>${aprend}</b> palabras.`)}
       <div class="row" style="margin-top:10px">
         <button onclick="enRepaso()">📝 Repaso del día${pend ? ` (${pend})` : ''}</button>
-        <button onclick="go('owlia')">🦉✨ Owl Inteligente</button>
+        <button onclick="go('owlia')">🔮✨ Aura Inteligente</button>
         <button class="sec" onclick="enChat()">💬 Pregúntale</button>
         <button class="sec" onclick="enProgreso()">🏅 Mi progreso</button>
-        <button class="sec" id="vozowl" onclick="this.textContent = OWL_VOZ.cambiar() ? '🔊 Búho habla: Sí' : '🔇 Búho habla: No'">${OWL_VOZ.on() ? '🔊 Búho habla: Sí' : '🔇 Búho habla: No'}</button>
+        <button class="sec" id="vozowl" onclick="this.textContent = OWL_VOZ.cambiar() ? '🔊 Aura habla: Sí' : '🔇 Aura habla: No'">${OWL_VOZ.on() ? '🔊 Aura habla: Sí' : '🔇 Aura habla: No'}</button>
       </div>
     </div>
     <div class="grid">${INGLES.map(u => {
       const st = PROG.estrellasTema(u.id), ex = PROG.get(u.id).examen;
       return `<button class="tile" onclick="enTema('${u.id}')"><span class="em" style="background:${u.c}">${u.e}</span>${u.t}<small>${u.es} · ${ex >= 80 ? '🏅' : '⭐ ' + st}</small></button>`;
     }).join('')}</div>`;
-  if (!window.__owlSaludo) { window.__owlSaludo = 1; owlHabla(`<b>Hello!</b> Soy Teacher Owl, tu profe de inglés. ${pend ? 'Hoy tienes ' + pend + ' palabras para repasar.' : '¿Qué quieres aprender hoy?'}`); }
+  if (!window.__owlSaludo) { window.__owlSaludo = 1; owlHabla(`<b>Hello!</b> Soy Teacher Aura, tu profe de inglés. ${pend ? 'Hoy tienes ' + pend + ' palabras para repasar.' : '¿Qué quieres aprender hoy?'}`); }
 };
 
-// ---------- Conversa con Owl: te pregunta en español y respondes en inglés ----------
+// ---------- Conversa con Aura: te pregunta en español y respondes en inglés ----------
 function en_conversa(id) {
   limpiar();
   const u = INGLES.find(x => x.id === id), items = shuffle(u.palabras).slice(0, Math.min(6, u.palabras.length)).map(p => ({...p, u: id}));
@@ -298,7 +298,7 @@ function en_conversa(id) {
       owl('Dilo en inglés…', '', {mudo: true});
       escucharEn(oidos => {
         b.disabled = false; b.textContent = '🎤 Responder'; b.classList.remove('rec-on');
-        // Si respondió en español, Owl se lo dice
+        // Si respondió en español, Aura se lo dice
         if (oidos.some(o => norm(o) === norm(p.es))) return resultado(false, [`«${p.es}» es en español 😉. ¿Cómo se dice en inglés?`]);
         const r = OWL.revisarVoz(oidos, p.en); resultado(r.ok, r.msgs);
       }, msg => { b.disabled = false; b.textContent = '🎤 Responder'; b.classList.remove('rec-on'); owl(esc(msg) + '. Intenta otra vez.', 'bad'); });
@@ -318,9 +318,9 @@ function enTema(id) {
   const A = {
     aprender: ['📖', 'Aprende', 'Mira, escucha y repite', p.aprender ? '✔' : ''],
     escucha: ['👂', 'Escucha y elige', 'Toca el dibujo correcto', p.escucha ? '⭐'.repeat(p.escucha) : ''],
-    escribe: ['✍️', 'Escribe', 'Teacher Owl te corrige', p.escribe ? '⭐'.repeat(p.escribe) : ''],
+    escribe: ['✍️', 'Escribe', 'Teacher Aura te corrige', p.escribe ? '⭐'.repeat(p.escribe) : ''],
     habla: ['🎤', 'Habla', 'Di la palabra en voz alta', p.habla ? '⭐'.repeat(p.habla) : ''],
-    conversa: ['🗣️', 'Conversa con Owl', 'Te pregunta en español', p.conversa ? '⭐'.repeat(p.conversa) : ''],
+    conversa: ['🗣️', 'Conversa con Aura', 'Te pregunta en español', p.conversa ? '⭐'.repeat(p.conversa) : ''],
     frases: ['🧱', 'Arma la frase', 'Ordena las palabras', p.frases ? '⭐'.repeat(p.frases) : ''],
     examen: ['🏆', 'Examen', 'Gana tu medalla', p.examen != null ? p.examen + '%' : '']
   };
@@ -336,7 +336,7 @@ const notaFinal = (ok, n) => ok / n >= .9 ? 3 : ok / n >= .7 ? 2 : ok / n >= .4 
 function finActividad(u, act, ok, n, extra) {
   const e = notaFinal(ok, n); PROG.set(u, act, e); if (e) stars(e); if (e === 3) SFX.win();
   view.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:64px">${['🌱', '⭐', '🌟', '🏆'][e]}</div>
-    <h2>${ok} de ${n} correctas</h2>${owlBox(e === 3 ? '¡Wow! Lo hiciste perfecto. You are amazing! 🦉' : e >= 1 ? 'Muy bien. Las que fallaste quedan en tu <b>Repaso del día</b>.' : 'Sigue practicando. Mira primero <b>Aprende</b> y vuelve a intentar.')}
+    <h2>${ok} de ${n} correctas</h2>${owlBox(e === 3 ? '¡Wow! Lo hiciste perfecto. You are amazing! 🔮' : e >= 1 ? 'Muy bien. Las que fallaste quedan en tu <b>Repaso del día</b>.' : 'Sigue practicando. Mira primero <b>Aprende</b> y vuelve a intentar.')}
     ${extra || ''}<div class="row" style="justify-content:center;margin-top:10px"><button onclick="en_${act}('${u}')">Otra vez</button>${backTema(u)}</div></div>`;
 }
 
@@ -418,7 +418,7 @@ function en_escucha(id) {
   pintar();
 }
 
-// ---------- 3. Escribe (Teacher Owl corrige letra por letra) ----------
+// ---------- 3. Escribe (Teacher Aura corrige letra por letra) ----------
 function en_escribe(id, lista) {
   limpiar();
   const u = INGLES.find(x => x.id === id) || {palabras: []};
@@ -428,7 +428,7 @@ function en_escribe(id, lista) {
     if (!lista) return finActividad(id, 'escribe', ok, ronda.length);
     const e = notaFinal(ok, ronda.length); if (e) stars(e);
     view.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:64px">📝</div><h2>Repaso: ${ok} de ${ronda.length}</h2>
-      ${owlBox(SRS.pendientes().length ? 'Todavía quedan palabras para hoy. ¿Seguimos?' : '¡Terminaste el repaso de hoy! Mañana te tengo nuevas palabras 🦉')}
+      ${owlBox(SRS.pendientes().length ? 'Todavía quedan palabras para hoy. ¿Seguimos?' : '¡Terminaste el repaso de hoy! Mañana te tengo nuevas palabras 🔮')}
       <div class="row" style="justify-content:center;margin-top:10px">${SRS.pendientes().length ? '<button onclick="enRepaso()">Seguir repasando</button>' : ''}${enTemas()}</div></div>`;
   }
   function pintar() {
@@ -591,7 +591,7 @@ function enRepaso() {
   if (lista.length < 5) lista = [...lista, ...SRS.dificiles(10).filter(p => !lista.some(x => x.u === p.u && x.en === p.en))];
   if (!lista.length) {
     const inicio = shuffle(todasPalabras().filter(p => ['saludos', 'colores', 'animales', 'numeros'].includes(p.u))).slice(0, 6);
-    view.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:60px">🦉</div>
+    view.innerHTML = `<div class="card" style="text-align:center"><div>${auraAv(70)}</div>
       ${owlBox('Todavía no tienes palabras para repasar. Te preparé 6 palabras fáciles para empezar.')}
       <p><button onclick="enRepasoCon()">Empezar ▶</button> ${enTemas()}</p></div>`;
     window.enRepasoCon = () => en_escribe(null, inicio);
@@ -600,26 +600,26 @@ function enRepaso() {
   en_escribe(null, shuffle(lista.slice(0, 8)));
 }
 
-// ---------- Pregúntale a Teacher Owl ----------
+// ---------- Pregúntale a Teacher Aura ----------
 function enChat() {
   limpiar();
   const hist = [];
-  view.innerHTML = `<div class="card"><h2>💬 Pregúntale a Teacher Owl</h2>
+  view.innerHTML = `<div class="card"><h2>💬 Pregúntale a Teacher Aura</h2>
     <div id="chat" class="chatbox"></div>
     <div class="row" style="flex-wrap:nowrap;margin-top:8px">${puedeEscuchar() ? '<button class="sec" id="pmic" aria-label="Preguntar hablando">🎤</button>' : ''}<input id="pq" placeholder="Ej: ¿cómo se dice perro?" autocomplete="off"><button id="env">Enviar</button></div>
     <div class="row" style="margin-top:8px">${['¿Cómo se dice gato?', '¿Qué significa yellow?', 'Deletrea elephant', 'Dime una frase', '¿Qué palabras me cuestan?'].map(s => `<button class="sec sm sug">${s}</button>`).join('')}</div>
     </div><p>${enTemas()}</p>`;
   const caja = $('#chat');
-  const decir = (quien, html) => { caja.insertAdjacentHTML('beforeend', `<div class="msg ${quien}">${quien === 'owl' ? '🦉 ' : ''}${html}</div>`); caja.scrollTop = caja.scrollHeight; };
+  const decir = (quien, html) => { caja.insertAdjacentHTML('beforeend', `<div class="msg ${quien}">${quien === 'owl' ? '🔮 ' : ''}${html}</div>`); caja.scrollTop = caja.scrollHeight; };
   const saludo = `<b>Hello!</b> Pregúntame cómo se dice una palabra en inglés, qué significa, o pídeme que deletree.${puedeEscuchar() ? ' También me puedes preguntar hablando: toca el micrófono 🎤.' : ''}`;
   decir('owl', saludo); owlHabla(saludo);
   const responder = q => {
     decir('yo', esc(q));
-    let r; try { r = OWL_CHAT(q); } catch (e) { r = {noEntiende: true, html: 'Uy, me enredé 🦉. Pregúntamelo de otra forma.'}; }
-    // Si Owl sin internet no entiende y Owl Inteligente está activo, él responde la pregunta libre
+    let r; try { r = OWL_CHAT(q); } catch (e) { r = {noEntiende: true, html: 'Uy, me enredé 🔮. Pregúntamelo de otra forma.'}; }
+    // Si Aura sin internet no entiende y Aura Inteligente está activo, él responde la pregunta libre
     if (r.noEntiende && typeof IA !== 'undefined' && IA.lista() && IA.enLinea()) {
-      caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="pensC">🦉 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
-      IA.flujo(q + '\nResponde corto (máximo 80 palabras), como profe de inglés para niños.', {max: 600}, t => { const el = $('#pensC'); if (el) el.innerHTML = '🦉 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; })
+      caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="pensC">🔮 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
+      IA.flujo(q + '\nResponde corto (máximo 80 palabras), como profe de inglés para niños.', {max: 600}, t => { const el = $('#pensC'); if (el) el.innerHTML = '🔮 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; })
         .then(t => { $('#pensC')?.remove(); decir('owl', t); if (OWL_VOZ.on()) owlHabla(t); })
         .catch(e => { $('#pensC')?.remove(); decir('owl', esc(e.message) + '<br>' + r.html); });
       return;
@@ -676,7 +676,7 @@ function OWL_CHAT(q) {
   const ps = todas.find(x => x.es.split(' o ').some(s => norm(s) === t));
   if (ps) return {html: `«${esc(t)}» en inglés es ${fichaHtml(ps)}`, voz: ps.en};
   if (/^(hola|hello|hi)\b/.test(t)) return {html: 'Hello! 👋 ¿Qué palabra quieres aprender hoy?', voz: 'Hello!'};
-  if (/(gracias|thank)/.test(t)) return {html: 'You are welcome! = ¡De nada! 🦉', voz: 'You are welcome!'};
+  if (/(gracias|thank)/.test(t)) return {html: 'You are welcome! = ¡De nada! 🔮', voz: 'You are welcome!'};
   const c = cercana(t, 'es') || cercana(t, 'en');
   if (c) return {html: `¿Quisiste decir esta? ${fichaHtml(c)}`, voz: c.en};
   return {noEntiende: true, html: 'Puedo ayudarte con: «¿cómo se dice ___?», «¿qué significa ___?», «deletrea ___», «dime una frase» o «¿qué palabras me cuestan?».'};
@@ -687,7 +687,7 @@ function enProgreso() {
   limpiar();
   const d = SRS.data(), total = todasPalabras().length, aprend = SRS.aprendidas();
   const medallas = INGLES.filter(u => PROG.get(u.id).examen >= 80);
-  const nivel = aprend >= 150 ? ['🦅', 'Experto'] : aprend >= 80 ? ['🦉', 'Avanzado'] : aprend >= 30 ? ['🐥', 'Explorador'] : ['🥚', 'Principiante'];
+  const nivel = aprend >= 150 ? ['🦅', 'Experto'] : aprend >= 80 ? ['🔮', 'Avanzado'] : aprend >= 30 ? ['🐥', 'Explorador'] : ['🥚', 'Principiante'];
   view.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:64px">${nivel[0]}</div><h2>Nivel: ${nivel[1]}</h2>
     <div class="bar"><i style="width:${Math.round(aprend * 100 / total)}%;background:var(--ok)"></i></div>
     <p class="muted">${aprend} de ${total} palabras aprendidas · ${Object.keys(d).length} practicadas · ${medallas.length} medallas</p></div>

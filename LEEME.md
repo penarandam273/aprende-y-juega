@@ -1,6 +1,21 @@
 # Aprende y Juega 2.7
 
 ## Novedades de la versión 2.7
+- **🔮 Owl ahora es Aura**: la profesora de la app tiene avatar de aura animado (ojos que parpadean y boca que se
+  mueve al hablar) y voz femenina cálida en toda la app: Inglés con Teacher Aura, Aura Inteligente, Pregúntale a Aura…
+- **🧠 Saberes de Haci** (sin internet): 436 palabras del léxico con significado y ejemplo, 153 refranes, línea de
+  tiempo de 157 hechos de historia (mundo, América y Colombia), 159 datos curiosos, 63 acertijos, gimnasio mental
+  (memoria, cálculo contra reloj y series lógicas) y 12 guías con 120 fichas: Word, Excel, PowerPoint, Gmail, Google,
+  Drive, Documentos/Hojas/Presentaciones, Android Studio, Facebook, YouTube y YouTube Kids, arte e historia general.
+- **🛡️ Seguridad para niñas y niños**: bloquea pedidos y respuestas con contenido sexual, porno o de adultos (también
+  con trucos como «p0rn» o letras separadas) en Haci, Aura, Gemini, Groq y las búsquedas de bibliotecas, y no abre
+  páginas de adultos. Papá ve en 🛡️ (con PIN) cuántos bloqueos hubo por día, sin guardar el texto.
+- **🗣️ Hablar con Haci**: conversación por voz sin tocar la pantalla; si Jana pide ayuda con una tarea, Haci la guía
+  paso a paso con preguntas, sin hacérsela.
+- **⚡ Groq (opcional)**: con una clave gratis de Groq, Haci responde mucho más rápido (si falla, usa Gemini y, sin
+  internet, lo guardado). Respuestas repetidas al instante y saludos sin esperar.
+- **☁️ Bibliotecas comprimidas en el Drive de Jana**: lo que Haci descarga se guarda comprimido en Drive, se puede traer
+  a otro equipo y Haci busca dentro de esas bibliotecas al responder.
 - **✨ Haci**, una burbuja con avatar de aura que está en todas las pantallas (se puede mover; papá la apaga con su PIN):
   - Ayuda en cualquier pantalla, abre secciones por ti («abre ajedrez», «quiero hacer la tarea») y, si algo falla, avisa y
     ofrece volver al inicio o recargar.
@@ -16,7 +31,7 @@
   - Voz femenina cálida (si el teléfono la tiene) para Haci.
 - **📝 Documento nuevo** en Tareas con Owl: procesador de texto con negrita, títulos, listas y tablas; Owl corrige,
   mejora la redacción, da ideas y revisa citas; se guarda solo y se exporta a Word, PDF o PowerPoint.
-- Nube «Tareas de Jana»: Haci guarda su memoria en Drive, trae libros sin bloqueos y activa recordatorios por correo.
+- Nube «Tareas de Jana»: Haci guarda su memoria en Drive y activa recordatorios de tareas por correo.
 
 
 ## Novedades de la versión 2.6

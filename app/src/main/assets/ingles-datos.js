@@ -1,6 +1,6 @@
 // ===== Paquete de inglés para niños =====
 // Cada tema: palabras {e: dibujo, en: inglés, es: español, alt: otras respuestas válidas}
-// y frases {en, es} para armar y pronunciar. "tip" es el consejo de Teacher Owl.
+// y frases {en, es} para armar y pronunciar. "tip" es el consejo de Teacher Aura.
 const INGLES = [
   {id: 'abc', t: 'The alphabet', es: 'El abecedario', e: '🔤', c: '#E9E1FF', solo: ['aprender', 'escucha'],
     tip: 'Las vocales en inglés se dicen distinto: A (ei), E (i), I (ai), O (ou), U (iu).',

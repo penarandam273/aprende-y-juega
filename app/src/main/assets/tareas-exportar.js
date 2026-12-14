@@ -1,4 +1,4 @@
-// Aprende y Juega · Exportar documentos de «Tareas con Owl» y conexión con Google (Apps Script).
+// Aprende y Juega · Exportar documentos de «Tareas con Aura» y conexión con Google (Apps Script).
 // Un documento es: {titulo, materia, bloques:[{t:'h',n:1|2,r}, {t:'p',r}, {t:'ul'|'ol',items:[r]}, {t:'tabla',enc,filas}, {t:'cita',r}], diapos?:[{titulo,puntos,notas}]}
 // r = lista de trozos de texto {t, b (negrita), i (cursiva)}.
 // Formatos: Word (.docx), PDF (imprimir → Guardar como PDF), PowerPoint (.pptx), Texto (.txt), Página web (.html), Markdown (.md), RTF (.rtf).
@@ -36,7 +36,7 @@ const TEXP = (() => {
     return out;
   }
 
-  // ---------- HTML de Owl (b, i, br, p, ul, ol, li, h1-h4, table) → documento ----------
+  // ---------- HTML de Aura (b, i, br, p, ul, ol, li, h1-h4, table) → documento ----------
   function desdeHtml(html, titulo, materia) {
     const raiz = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html').body.firstChild;
     const bloques = [];

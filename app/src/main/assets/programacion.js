@@ -1,11 +1,11 @@
-// Aprende y Juega · «Programa y crea juegos» con Teacher Owl
+// Aprende y Juega · «Programa y crea juegos» con Teacher Aura
 // - Ruta de 5 niveles (lecciones con práctica y estrellas), diccionario y herramientas: sin internet.
 // - Taller de juegos: 6 juegos para cambiar con perillas o con código, que se juegan aquí mismo.
-// - Owl crea juegos nuevos con Gemini a partir de una idea, los explica y los arregla.
-// - Owl (sin internet y con internet) responde preguntas de programación y de diseño de juegos.
+// - Aura crea juegos nuevos con Gemini a partir de una idea, los explica y los arregla.
+// - Aura (sin internet y con internet) responde preguntas de programación y de diseño de juegos.
 'use strict';
 
-SECCIONES.splice(2, 0, {id: 'codigo', t: 'Programa y crea juegos', e: '💻', c: '#E3F8EE', d: 'Aprende a programar con Owl'});
+SECCIONES.splice(2, 0, {id: 'codigo', t: 'Programa y crea juegos', e: '💻', c: '#E3F8EE', d: 'Aprende a programar con Aura'});
 
 // ---------- Motor de los juegos (va dentro del juego, en un marco aislado) ----------
 const PROG_MOTOR = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -157,11 +157,11 @@ cadaCuadro(dt => {
   emoji(A.personaje, nave.x, nave.y, 42);
   texto('⏱️ ' + tiempo.toFixed(1) + ' s', 12, 28);
 });`},
-  {id: 'pong', t: 'Pong contra Owl', e: '🏓', d: 'El clásico: no dejes pasar la pelota.', leccion: 'movimiento',
+  {id: 'pong', t: 'Pong contra Aura', e: '🏓', d: 'El clásico: no dejes pasar la pelota.', leccion: 'movimiento',
     perillas: [{k: 'pelota', t: 'Pelota', tipo: 'emoji', def: '⚽'}, {k: 'velocidad', t: 'Velocidad de la pelota', tipo: 'num', min: 150, max: 700, paso: 10, def: 300},
-      {k: 'dificultad', t: 'Qué tan bueno es Owl (1 a 10)', tipo: 'num', min: 1, max: 10, paso: 1, def: 4}, {k: 'ancho', t: 'Ancho de tu raqueta', tipo: 'num', min: 50, max: 220, paso: 10, def: 110},
+      {k: 'dificultad', t: 'Qué tan bueno es Aura (1 a 10)', tipo: 'num', min: 1, max: 10, paso: 1, def: 4}, {k: 'ancho', t: 'Ancho de tu raqueta', tipo: 'num', min: 50, max: 220, paso: 10, def: 110},
       {k: 'fondo', t: 'Cancha', tipo: 'color', def: '#1b5e20'}],
-    codigo: `// 🏓 Pong: mueve tu raqueta (abajo) con el dedo o las flechas. Owl juega arriba.
+    codigo: `// 🏓 Pong: mueve tu raqueta (abajo) con el dedo o las flechas. Aura juega arriba.
 let tu = { x: ANCHO / 2, y: ALTO - 40, w: A.ancho };
 let owl = { x: ANCHO / 2, y: 50, w: 100 };
 let bola = { x: ANCHO / 2, y: ALTO / 2, vx: 120, vy: A.velocidad, r: 14 };
@@ -176,7 +176,7 @@ cadaCuadro(dt => {
   // Tu raqueta
   if (toque.activo) tu.x = toque.x; else tu.x += direccion() * 420 * dt;
   tu.x = Math.max(tu.w / 2, Math.min(ANCHO - tu.w / 2, tu.x));
-  // Owl sigue la pelota, pero no tan rápido (así le puedes ganar)
+  // Aura sigue la pelota, pero no tan rápido (así le puedes ganar)
   owl.x += Math.sign(bola.x - owl.x) * Math.min(Math.abs(bola.x - owl.x), A.dificultad * 45 * dt);
 
   bola.x += bola.vx * dt; bola.y += bola.vy * dt;
@@ -186,8 +186,8 @@ cadaCuadro(dt => {
   if (bola.vy < 0 && bola.y < owl.y + 16 && bola.y > owl.y - 10 && Math.abs(bola.x - owl.x) < owl.w / 2 + bola.r) { bola.vy = Math.abs(bola.vy); bola.vx = (bola.x - owl.x) * 6; sonar('salto'); }
   if (bola.y > ALTO + 20) { puntosOwl++; sonar('golpe'); sacar(false); }
   if (bola.y < -20) { tusPuntos++; sonar('punto'); sacar(true); }
-  if (tusPuntos >= 5) finJuego('¡Le ganaste a Owl ' + tusPuntos + ' a ' + puntosOwl + '! 🏆');
-  if (puntosOwl >= 5) finJuego('Owl ganó ' + puntosOwl + ' a ' + tusPuntos + '. ¡Otra vez!');
+  if (tusPuntos >= 5) finJuego('¡Le ganaste a Aura ' + tusPuntos + ' a ' + puntosOwl + '! 🏆');
+  if (puntosOwl >= 5) finJuego('Aura ganó ' + puntosOwl + ' a ' + tusPuntos + '. ¡Otra vez!');
 
   limpiar(A.fondo);
   rect(0, ALTO / 2 - 1, ANCHO, 2, 'rgba(255,255,255,.5)');
@@ -195,7 +195,7 @@ cadaCuadro(dt => {
   rect(owl.x - owl.w / 2, owl.y - 14, owl.w, 14, '#ffd54f');
   emoji('🦉', owl.x, owl.y - 34, 26);
   emoji(A.pelota, bola.x, bola.y, 28);
-  texto('Tú ' + tusPuntos + '  ·  Owl ' + puntosOwl, 12, ALTO / 2 - 20);
+  texto('Tú ' + tusPuntos + '  ·  Aura ' + puntosOwl, 12, ALTO / 2 - 20);
 });`},
   {id: 'laberinto', t: 'Laberinto', e: '🧭', d: 'Llega a la estrella. ¡Cada nivel es más grande!', leccion: 'bucles',
     perillas: [{k: 'personaje', t: 'Personaje', tipo: 'emoji', def: '🐭'}, {k: 'meta', t: 'Meta', tipo: 'emoji', def: '🧀'},
@@ -297,7 +297,7 @@ R.codigo = function () {
   const mis = progGet('prog_juegos', []);
   view.innerHTML = `
     <div class="card" style="background:linear-gradient(135deg,#E3F8EE,#fff)">
-      <div class="row" style="flex-wrap:nowrap"><span style="font-size:44px">🦉💻</span>
+      <div class="row" style="flex-wrap:nowrap">${auraAv(48)}<span style="font-size:30px">💻</span>
         <div><b>¡Vamos a programar!</b><div class="muted">${progNinos() ? 'Aprende paso a paso, cambia juegos y crea los tuyos.' : 'Lógica, JavaScript para juegos, diseño y herramientas profesionales.'}</div></div></div>
       <div class="bar" style="margin-top:10px"><i style="width:${Math.round(100 * hechas.length / PROG_LECCIONES.length)}%;background:#4CAF50"></i></div>
       <small class="muted">${hechas.length} de ${PROG_LECCIONES.length} lecciones completadas</small>
@@ -305,8 +305,8 @@ R.codigo = function () {
     <div class="grid">
       <button class="tile" onclick="progRuta()"><span class="em" style="background:#FFF1CC">📘</span>Aprende a programar<small>5 niveles con práctica</small></button>
       <button class="tile" onclick="progTaller()"><span class="em" style="background:#DDF5E8">🕹️</span>Taller de juegos<small>${PROG_PLANTILLAS.length} juegos${mis.length ? ' · ' + mis.length + ' tuyos' : ''}</small></button>
-      <button class="tile" onclick="progCrear()"><span class="em" style="background:#FFDDEE">✨</span>Owl crea tu juego<small>Describe tu idea</small></button>
-      <button class="tile" onclick="progChat()"><span class="em" style="background:#DCEFFF">💬</span>Pregúntale a Owl<small>Programación y juegos</small></button>
+      <button class="tile" onclick="progCrear()"><span class="em" style="background:#FFDDEE">✨</span>Aura crea tu juego<small>Describe tu idea</small></button>
+      <button class="tile" onclick="progChat()"><span class="em" style="background:#DCEFFF">💬</span>Pregúntale a Aura<small>Programación y juegos</small></button>
       <button class="tile" onclick="progGlosario()"><span class="em" style="background:#E9E1FF">📖</span>Diccionario<small>${PROG_GLOSARIO.length} palabras</small></button>
       <button class="tile" onclick="progHerramientas()"><span class="em" style="background:#FFE3D8">🚀</span>Sigue aprendiendo<small>Scratch, Godot, Roblox…</small></button>
     </div>`;
@@ -330,8 +330,8 @@ function progLeccion(id) {
   view.innerHTML = `<div class="card">
       <div class="row" style="justify-content:space-between"><small class="muted">Nivel ${l.nivel} · lección ${PROG_LECCIONES.filter(x => x.nivel === l.nivel).indexOf(l) + 1}</small>${progVolver('progRuta()', 'Lecciones')}</div>
       <h2>${l.e} ${esc(l.t)}</h2>
-      <div class="owlm" style="font-size:17px;line-height:1.5">🦉 ${texto}</div>
-      <div class="row" style="margin-top:8px"><button class="sec sm" id="oirL">🔊 Escuchar a Owl</button>${!nino ? '' : `<button class="sec sm" id="masL">🎓 Ver explicación para grandes</button>`}</div>
+      <div class="owlm" style="font-size:17px;line-height:1.5">🔮 ${texto}</div>
+      <div class="row" style="margin-top:8px"><button class="sec sm" id="oirL">🔊 Escuchar a Aura</button>${!nino ? '' : `<button class="sec sm" id="masL">🎓 Ver explicación para grandes</button>`}</div>
       <div id="masT"></div>
       ${l.ejemplo ? `<h3>Así se ve en código</h3>${progCodigoHtml(l.ejemplo)}` : ''}
       ${plantilla ? `<button class="sec" style="width:100%;margin-top:6px" onclick="progEditor('${plantilla.id}')">🕹️ Pruébalo en «${esc(plantilla.t)}»</button>` : ''}
@@ -358,7 +358,7 @@ function progLeccion(id) {
     $('#quiz').innerHTML = `<p><b>${esc(p.p)}</b></p><div class="opts">${p.o.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
     $('#quiz').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const ok = +b.dataset.k === p.r;
-      if (ok) { buenas++; SFX.star && SFX.star(); toast('¡Correcto! 🦉'); } else toast('Casi… la respuesta era: ' + p.o[p.r]);
+      if (ok) { buenas++; SFX.star && SFX.star(); toast('¡Correcto! 🔮'); } else toast('Casi… la respuesta era: ' + p.o[p.r]);
       b.style.background = ok ? '#C8F7D4' : '#FFD6D6';
       setTimeout(() => { q++; pintarQuiz(); }, ok ? 600 : 1500);
     });
@@ -413,7 +413,7 @@ function progEditor(id, mio) {
       <button class="sec" id="verCod">${verCodigo ? '🙈 Ocultar el código' : '👀 Ver el código'}</button>
       <div id="codBox" ${verCodigo ? '' : 'hidden'}><textarea id="cod" spellcheck="false" style="min-height:300px;font:13px/1.45 Consolas,monospace;background:#1e1e2e;color:#e6e6f0;white-space:pre;margin-top:8px">${esc(j.codigo)}</textarea>
         <button style="width:100%;margin-top:6px" id="probarCod">▶️ Probar mis cambios</button></div></div>
-    <div class="card"><h3 style="margin-top:0">🦉 Owl te ayuda</h3>
+    <div class="card"><h3 style="margin-top:0">🔮 Aura te ayuda</h3>
       <div class="row"><button class="sec" id="explica">🧠 Explícame este juego</button><button class="sec" id="arregla">🔧 Arregla el error</button></div>
       <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="cambio" placeholder="¿Qué le cambio? Ej.: que haya monedas doradas" style="flex:1;min-width:0"><button id="hazlo">✨ Hazlo</button></div>
       <div id="owlResp"></div></div>
@@ -423,7 +423,7 @@ function progEditor(id, mio) {
   const alMensaje = e => {
     if (e.source !== marco.contentWindow || !e.data) return;
     const d = e.data;
-    if (d.tipo === 'error') { progUltimoError = d.m + (d.l ? ' (línea ' + (d.l - 0) + ')' : ''); $('#jerror').innerHTML = `<div class="owlm" style="background:#FFF4E0;margin-top:8px">🐞 Hay un error: <b>${esc(d.m)}</b><br><small>Toca «🔧 Arregla el error» y Owl te ayuda${IA.lista() ? '' : ' (necesita la clave de Gemini)'}, o revisa el código.</small></div>`; }
+    if (d.tipo === 'error') { progUltimoError = d.m + (d.l ? ' (línea ' + (d.l - 0) + ')' : ''); $('#jerror').innerHTML = `<div class="owlm" style="background:#FFF4E0;margin-top:8px">🐞 Hay un error: <b>${esc(d.m)}</b><br><small>Toca «🔧 Arregla el error» y Aura te ayuda${IA.lista() ? '' : ' (necesita la clave de Gemini)'}, o revisa el código.</small></div>`; }
     if (d.tipo === 'record') { const k = 'prog_record_' + (j.base || j.id); if (d.p > progGet(k, 0)) { progSet(k, d.p); toast('🏆 ¡Nuevo récord: ' + d.p + '!'); } }
     if (d.tipo === 'fin') stars(1);
     if (d.tipo === 'otra') correr();
@@ -447,10 +447,10 @@ function progEditor(id, mio) {
     if (cambiaCodigo) {
       const nuevo = await progIACodigo(pedido, j.codigo);
       j.codigo = nuevo; $('#cod').value = nuevo; correr();
-      $('#owlResp').innerHTML = '<div class="owlm" style="margin-top:8px">🦉 ¡Listo! Ya cambié el juego. Pruébalo arriba. Si no te gusta, toca «↩️» o vuelve a abrir el juego.</div>';
+      $('#owlResp').innerHTML = '<div class="owlm" style="margin-top:8px">🔮 ¡Listo! Ya cambié el juego. Pruébalo arriba. Si no te gusta, toca «↩️» o vuelve a abrir el juego.</div>';
     } else {
       const r = await IA.texto(pedido, {max: 1400});
-      $('#owlResp').innerHTML = `<div class="owlm" style="margin-top:8px">🦉 ${r} <button class="sec sm" id="oirR">🔊</button></div>`;
+      $('#owlResp').innerHTML = `<div class="owlm" style="margin-top:8px">🔮 ${r} <button class="sec sm" id="oirR">🔊</button></div>`;
       $('#oirR').onclick = () => speak(r.replace(/<[^>]+>/g, ''));
     }
   }));
@@ -478,7 +478,7 @@ function progEditor(id, mio) {
   };
 }
 
-// ---------- Owl crea y cambia juegos (Gemini) ----------
+// ---------- Aura crea y cambia juegos (Gemini) ----------
 const PROG_API = `Escribe SOLO JavaScript (sin HTML, sin import, sin librerías ni archivos externos, sin fetch). Ya existen estas herramientas:
 - Variables: ANCHO, ALTO (tamaño de la pantalla, cambian si gira), ctx (contexto 2D del canvas), teclas (Set con las teclas presionadas, ej. 'ArrowLeft', ' '), toque {x, y, activo} (dedo o mouse).
 - Funciones: cadaCuadro(dt => {...}) (bucle del juego; dt en segundos; llámala UNA sola vez), alTocar((x, y) => {...}) (toque o barra espaciadora/flecha arriba),
@@ -491,8 +491,8 @@ nombres de variables y comentarios en español sencillo; máximo 140 líneas. Re
 function progExtraerCodigo(t) {
   const m = String(t).match(/```(?:js|javascript)?\s*([\s\S]*?)```/i);
   const c = (m ? m[1] : t).trim();
-  if (!/cadaCuadro\s*\(/.test(c)) throw new Error('Owl no entregó un juego completo. Intenta describirlo de otra forma.');
-  if (/<\s*script|fetch\s*\(|XMLHttpRequest|import\s|eval\s*\(|document\.cookie|localStorage/i.test(c)) throw new Error('Owl entregó un código que no se puede usar aquí. Intenta otra vez.');
+  if (!/cadaCuadro\s*\(/.test(c)) throw new Error('Aura no entregó un juego completo. Intenta describirlo de otra forma.');
+  if (/<\s*script|fetch\s*\(|XMLHttpRequest|import\s|eval\s*\(|document\.cookie|localStorage/i.test(c)) throw new Error('Aura entregó un código que no se puede usar aquí. Intenta otra vez.');
   return c;
 }
 async function progIACodigo(pedido, codigoActual) {
@@ -509,8 +509,8 @@ function progCrear() {
   const ideas = progNinos()
     ? ['Un gato que atrapa peces que caen del cielo', 'Una abeja que esquiva nubes y recoge flores', 'Un carro que va por una carretera y esquiva conos', 'Un dinosaurio que salta piedras y junta huevos']
     : ['Snake clásico con frutas y velocidad creciente', 'Breakout con ladrillos de colores y 3 vidas', 'Flappy con un búho que pasa entre árboles', 'Juego de memoria con 12 cartas de emojis'];
-  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">✨ Owl crea tu juego</h2>${progVolver("go('codigo')")}</div>
-      <p class="muted">Cuéntale a Owl cómo quieres tu juego: el personaje, qué hace, qué debe evitar y cómo se gana. Owl lo programa y luego puedes ver y cambiar el código.</p>
+  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">✨ Aura crea tu juego</h2>${progVolver("go('codigo')")}</div>
+      <p class="muted">Cuéntale a Aura cómo quieres tu juego: el personaje, qué hace, qué debe evitar y cómo se gana. Aura lo programa y luego puedes ver y cambiar el código.</p>
       <textarea id="ideaJ" rows="4" placeholder="Ej.: un pingüino que se desliza por el hielo y recoge pescados sin chocar con los osos"></textarea>
       <div class="row" style="margin-top:8px">${ideas.map(x => `<button class="sec sm" data-idea="${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <button style="width:100%;margin-top:10px" id="crearJ">✨ Crear mi juego</button>
@@ -527,7 +527,7 @@ function progCrear() {
   };
 }
 
-// ---------- Owl responde preguntas de programación (sin internet) ----------
+// ---------- Aura responde preguntas de programación (sin internet) ----------
 const PROG_RE = /(program|codig|bucle|ciclo|variable|funcion|condicional|algoritm|depur|\bbug|scratch|python|javascript|\bhtml\b|\bcss\b|godot|unity|unreal|roblox|\blua\b|luau|gdevelop|makecode|pygame|sprite|colision|videojuego|\bjuegos?\b|motor de juego|personaje|salt[ae]|saltar|brinc|puntaje|puntos|vidas|enemig|nivel|record|temporizador|cronometro|dispar|rebot|lanzar|gravedad|canvas|lienzo|coordenad|arreglo|\barray\b|evento|aleatori|desarrollador|game ?jam|pixel)/;
 const PROG_NO = /(como se dice|en ingles|que significa|traduc|significado|pasado de)/;
 const PROG_VACIAS = new Set(['que', 'de', 'del', 'el', 'la', 'los', 'las', 'un', 'una', 'mi', 'mis', 'como', 'hago', 'hacer', 'se', 'es', 'en', 'y', 'o', 'a', 'al', 'con', 'para', 'por', 'lo', 'le', 'me', 'cuando']);
@@ -571,7 +571,7 @@ function progRespuesta(q) {
   if (m.tipo === 'herramienta') { const h = m.h; return {html: `<b>${esc(h.n)}</b> (${esc(h.edad)} · ${esc(h.costo)}): ${esc(h.que)}${h.url ? '<br><small>' + esc(h.url) + '</small>' : ''}`, voz: h.n + '. ' + h.que}; }
   return null;
 }
-// Owl sin internet («💬 Pregúntale») ahora también sabe de programación
+// Aura sin internet («💬 Pregúntale») ahora también sabe de programación
 if (typeof OWL_CHAT === 'function') {
   const OWL_CHAT_ANTES_PROG = OWL_CHAT;
   OWL_CHAT = function (q) {
@@ -580,7 +580,7 @@ if (typeof OWL_CHAT === 'function') {
     return OWL_CHAT_ANTES_PROG(q);
   };
 }
-// Owl con internet: también es experto en programación y videojuegos
+// Aura con internet: también es experto en programación y videojuegos
 if (typeof IA !== 'undefined' && IA.reglas) {
   const reglasAntes = IA.reglas.bind(IA);
   IA.reglas = function () {
@@ -595,15 +595,15 @@ function progChat() {
   progLimpiar();
   const hist = progGet('prog_chat', []).slice(-20);
   const ideas = progNinos() ? ['¿Qué es un bucle?', '¿Cómo hago que mi personaje salte?', '¿Qué es Scratch?', '¿Cómo pongo vidas?'] : ['¿Qué lenguaje aprendo para hacer juegos?', '¿Cómo detecto colisiones?', '¿Godot o Unity?', '¿Qué es el game loop?'];
-  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">💬 Owl programador</h2>${progVolver("go('codigo')")}</div>
+  view.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">💬 Aura programador</h2>${progVolver("go('codigo')")}</div>
     <div id="pchat" class="chatbox" style="height:380px;margin-top:10px"></div>
     <div class="row" style="margin-top:8px">${ideas.map(x => `<button class="sec sm" data-idea="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="ppreg" placeholder="Pregunta de programación o de juegos…" style="flex:1;min-width:0"><button id="penv">Enviar</button></div>
     <div class="row" style="margin-top:6px"><button class="sec sm" id="pborrar">🧹 Empezar de nuevo</button></div></div>`;
   const caja = $('#pchat');
   const pintar = () => {
-    caja.innerHTML = (hist.length ? '' : '<div class="msg owl">🦉 Pregúntame de programación: bucles, variables, cómo hacer que algo salte, qué lenguaje aprender, Scratch, Roblox, Godot… ¡Lo que quieras!</div>')
-      + hist.map(m => m.yo ? `<div class="msg yo">${esc(m.t)}</div>` : `<div class="msg owl">🦉 ${m.html}</div>`).join('');
+    caja.innerHTML = (hist.length ? '' : '<div class="msg owl">🔮 Pregúntame de programación: bucles, variables, cómo hacer que algo salte, qué lenguaje aprender, Scratch, Roblox, Godot… ¡Lo que quieras!</div>')
+      + hist.map(m => m.yo ? `<div class="msg yo">${esc(m.t)}</div>` : `<div class="msg owl">🔮 ${m.html}</div>`).join('');
     caja.scrollTop = caja.scrollHeight;
   };
   pintar();
@@ -617,10 +617,10 @@ function progChat() {
       hist.push({html: 'Esa pregunta no está en mi biblioteca sin internet. Prueba con palabras como <b>bucle</b>, <b>variable</b>, <b>saltar</b>, <b>colisión</b>, <b>Scratch</b> o <b>Godot</b>' + (IA.lista() ? ', o conéctate a internet para que la responda mi cerebro grande.' : '. Con la clave de Gemini (⚙️ Ajustes) te respondo cualquier pregunta.')});
       pintar(); return;
     }
-    caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="ppens">🦉 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
+    caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="ppens">🔮 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
     try {
       const html = await IA.flujo(q + '\n\nResponde como experto en programación y creación de videojuegos. Paso a paso, con un ejemplo corto' + (progNinos() ? ' y palabras sencillas para un niño.' : ' de código si sirve.') + ' Máximo 200 palabras.', {max: 1600},
-        t => { const el = $('#ppens'); if (el) { el.innerHTML = '🦉 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } });
+        t => { const el = $('#ppens'); if (el) { el.innerHTML = '🔮 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } });
       hist.push({html}); progSet('prog_chat', hist.slice(-30)); pintar();
     } catch (e) { hist.push({html: '😕 ' + esc(e.message)}); pintar(); }
   };
@@ -637,7 +637,7 @@ function progGlosario() {
     <input id="gbus" placeholder="Busca una palabra: bucle, sprite, bug…" style="margin-top:10px"><div id="glista" style="margin-top:10px"></div></div>`;
   const pintar = () => {
     const f = progNorm($('#gbus').value);
-    $('#glista').innerHTML = PROG_GLOSARIO.filter(g => !f || progNorm(g[0] + ' ' + g[1]).includes(f)).map(g => `<div class="owlm" style="margin:6px 0"><b>${esc(g[0])}</b>: ${esc(g[1])}</div>`).join('') || '<p class="muted">No la encontré. Pregúntale a Owl en «💬 Pregúntale a Owl».</p>';
+    $('#glista').innerHTML = PROG_GLOSARIO.filter(g => !f || progNorm(g[0] + ' ' + g[1]).includes(f)).map(g => `<div class="owlm" style="margin:6px 0"><b>${esc(g[0])}</b>: ${esc(g[1])}</div>`).join('') || '<p class="muted">No la encontré. Pregúntale a Aura en «💬 Pregúntale a Aura».</p>';
   };
   $('#gbus').oninput = pintar; pintar();
 }

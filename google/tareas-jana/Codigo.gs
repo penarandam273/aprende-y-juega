@@ -29,6 +29,14 @@ function doPost(e) {
   const token = PropertiesService.getScriptProperties().getProperty('TOKEN_APP');
   if (!token) return salida_({ok: false, error: 'Falta ejecutar configurarPrimeraVez en el script'});
   if (!iguales_(String(p.token || ''), token)) return salida_({ok: false, error: 'Token incorrecto'});
+  // Consultas que solo leen: van sin candado para que Haci responda rápido
+  try {
+    if (p.accion === 'bib_buscar') return salida_({ok: true, resultados: bibBuscar_(p.q, p.max)});
+    if (p.accion === 'bib_lista') return salida_({ok: true, archivos: bibLista_()});
+    if (p.accion === 'bib_bajar') return salida_(bibBajar_(p.nombre));
+  } catch (err) {
+    return salida_({ok: false, error: String(err && err.message || err)});
+  }
   const candado = LockService.getScriptLock();
   if (!candado.tryLock(25000)) return salida_({ok: false, error: 'Google está ocupado, intenta en un momento'});
   try {
@@ -42,6 +50,7 @@ function doPost(e) {
       case 'haci_memoria': return salida_(guardarMemoria_(p.perfil, p.memoria));
       case 'haci_memoria_leer': return salida_({ok: true, memoria: leerMemoria_(p.perfil)});
       case 'recordatorios_activar': return salida_(activarRecordatorios_());
+      case 'bib_subir': return salida_(bibSubir_(p.nombre, p.b64));
       default: return salida_({ok: false, error: 'Acción desconocida'});
     }
   } catch (err) {
@@ -196,6 +205,96 @@ function activarRecordatorios_() {
   const ya = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'recordatoriosDiarios');
   if (!ya) ScriptApp.newTrigger('recordatoriosDiarios').timeBased().everyDays(1).atHour(17).create();
   return {ok: true, mensaje: ya ? 'Los recordatorios ya estaban activos ⏰' : 'Listo: cada tarde Haci revisa las tareas de mañana y avisa por correo ⏰'};
+}
+
+// ---------- Bibliotecas comprimidas de Haci (subcarpeta «Bibliotecas de Haci») ----------
+// Cada paquete es {v, tipo, items:[{id, tipo, titulo, texto, fecha}]} en JSON, comprimido con gzip (.json.gz) o sin comprimir (.json).
+function carpetaBib_() {
+  const raiz = carpetaRaiz_(), it = raiz.getFoldersByName('Bibliotecas de Haci');
+  return it.hasNext() ? it.next() : raiz.createFolder('Bibliotecas de Haci');
+}
+function carpetaAnteriores_() {
+  const b = carpetaBib_(), it = b.getFoldersByName('Anteriores');
+  return it.hasNext() ? it.next() : b.createFolder('Anteriores');
+}
+function nombreBib_(nombre) {
+  const n = String(nombre || '').trim();
+  if (!/^[\w\-. ]{1,80}\.json(\.gz)?$/i.test(n)) throw new Error('Nombre de biblioteca no válido');
+  return n;
+}
+function bibSubir_(nombre, b64) {
+  const n = nombreBib_(nombre);
+  const bytes = Utilities.base64Decode(String(b64 || ''));
+  if (!bytes.length) throw new Error('El paquete llegó vacío');
+  const carpeta = carpetaBib_();
+  // La versión anterior no se borra: se mueve a «Anteriores» con la fecha
+  const viejos = carpeta.getFilesByName(n);
+  while (viejos.hasNext()) {
+    const f = viejos.next();
+    f.setName(n + ' (' + Utilities.formatDate(f.getLastUpdated(), 'America/Bogota', 'yyyy-MM-dd HHmm') + ')');
+    f.moveTo(carpetaAnteriores_());
+  }
+  const f = carpeta.createFile(Utilities.newBlob(bytes, /\.gz$/i.test(n) ? 'application/gzip' : 'application/json', n));
+  CacheService.getScriptCache().remove('bibidx');
+  return {ok: true, id: f.getId(), tamano: bytes.length};
+}
+function bibLista_() {
+  const out = [], it = carpetaBib_().getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (/\.json(\.gz)?$/i.test(f.getName())) out.push({nombre: f.getName(), tamano: f.getSize(), fecha: f.getLastUpdated().getTime(), id: f.getId()});
+  }
+  return out.sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+function bibBajar_(nombre) {
+  const n = nombreBib_(nombre), it = carpetaBib_().getFilesByName(n);
+  if (!it.hasNext()) throw new Error('No encontré ' + n);
+  return {ok: true, nombre: n, b64: Utilities.base64Encode(it.next().getBlob().getBytes())};
+}
+// Texto del paquete (descomprimido), guardado en caché en trozos de 90 KB durante 6 horas
+function bibTexto_(f) {
+  const cache = CacheService.getScriptCache(), base = 'bib:' + f.getId() + ':' + f.getLastUpdated().getTime();
+  const nTxt = cache.get(base + ':n');
+  if (nTxt) {
+    const claves = []; for (let i = 0; i < +nTxt; i++) claves.push(base + ':' + i);
+    const partes = cache.getAll(claves);
+    if (claves.every(k => partes[k] != null)) return claves.map(k => partes[k]).join('');
+  }
+  let blob = f.getBlob();
+  if (/\.gz$/i.test(f.getName())) blob = Utilities.ungzip(blob.setContentType('application/x-gzip'));
+  const txt = blob.getDataAsString('UTF-8');
+  const T = 90000, n = Math.ceil(txt.length / T);
+  if (n <= 200) {
+    const valores = {}; for (let i = 0; i < n; i++) valores[base + ':' + i] = txt.slice(i * T, (i + 1) * T);
+    try { cache.putAll(valores, 21600); cache.put(base + ':n', String(n), 21600); } catch (e) {}
+  }
+  return txt;
+}
+const sinTildes_ = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const VACIAS_ = ['para', 'como', 'cual', 'cuales', 'que', 'quien', 'donde', 'cuando', 'sobre', 'entre', 'esta', 'este', 'esto', 'tiene', 'hace', 'explica', 'explicame', 'dime', 'what', 'which', 'with', 'from', 'that', 'this', 'there', 'about'];
+function bibBuscar_(q, max) {
+  const palabras = sinTildes_(q).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && VACIAS_.indexOf(w) < 0).map(w => w.length > 6 ? w.slice(0, 6) : w);
+  if (!palabras.length) return [];
+  const res = [], it = carpetaBib_().getFiles(), limite = Date.now() + 20000;
+  while (it.hasNext() && Date.now() < limite) {
+    const f = it.next(); if (!/\.json(\.gz)?$/i.test(f.getName())) continue;
+    let paq; try { paq = JSON.parse(bibTexto_(f)); } catch (e) { continue; }
+    (paq.items || []).forEach(x => {
+      const titulo = sinTildes_(x.titulo), texto = String(x.texto || ''), bajo = sinTildes_(texto);
+      let punt = 0, pos = -1;
+      palabras.forEach(w => {
+        if (titulo.indexOf(w) >= 0) punt += 5;
+        let i = bajo.indexOf(w), veces = 0;
+        while (i >= 0 && veces < 20) { if (pos < 0) pos = i; veces++; i = bajo.indexOf(w, i + w.length); }
+        punt += Math.min(veces, 10);
+      });
+      if (punt < 2) return;
+      const ini = Math.max(0, (pos < 0 ? 0 : pos) - 300);
+      res.push({de: 'Biblioteca en Drive', titulo: String(x.titulo || '').slice(0, 120), t: (ini ? '…' : '') + texto.slice(ini, ini + 1200), punt: punt});
+    });
+  }
+  res.sort((a, b) => b.punt - a.punt);
+  return res.slice(0, Math.min(6, Math.max(1, Number(max) || 3))).map(r => ({de: r.de, titulo: r.titulo, t: r.t}));
 }
 
 // ---------- Configuración (ejecutar desde el editor) ----------

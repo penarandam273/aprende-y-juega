@@ -67,6 +67,7 @@ const HACI = (() => {
 
   // ---------- burbuja y panel ----------
   const CSS = `
+  #modal{z-index:1000!important}
   #haciB{position:fixed;z-index:900;width:64px;height:64px;border-radius:50%;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 6px 14px rgba(108,75,244,.45))}
   #haciB .orb,.haciAv .orb{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#8B5CF6,#22D3EE,#F472B6,#A78BFA,#8B5CF6);animation:haciGira 6s linear infinite}
   #haciB .halo,.haciAv .halo{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.55),rgba(34,211,238,0) 70%);animation:haciLate 2.6s ease-in-out infinite}
@@ -200,7 +201,105 @@ const HACI = (() => {
     if (/(descarga|biblioteca|libro|enciclopedia|trivia)/.test(n) && /(gratis|descarg|bibliotec|libro|leer|enciclopedia|trivia)/.test(n) && !/tarea/.test(n)) { setTimeout(() => { cerrar(); bibliotecas(); }, 600); return {html: '📚 Te muestro las bibliotecas gratuitas que puedo buscar y guardar para ti.'}; }
     if (/(no funciona|se trabo|se pego|error|fallo|no carga|no sirve|ayuda con esta|no se como)/.test(n)) return ayudaPantalla(true);
     if (/(que sabes de mi|como aprendo|mi progreso)/.test(n)) { queSabes(); return null; }
+    // respuestas instantáneas
+    if (n.length < 30 && /^(hola|holi|buenos dias|buenas( tardes| noches)?|buen dia|hey|hi|hello|que mas|como estas)\b/.test(n)) return {html: `¡Hola${nombre() ? ', ' + esc(nombre()) : ''}! 💜 ¿En qué te ayudo? Puedo explicarte una tarea, practicar inglés o abrir lo que quieras.`};
+    if (n.length < 30 && /^(gracias|muchas gracias|mil gracias|thank you|thanks|te quiero|eres la mejor)\b/.test(n)) return {html: '¡Con mucho gusto! 🌟 Me encanta aprender contigo. ¿Seguimos?'};
+    const cache = cacheLeer(q);
+    if (cache) return {html: cache + '<br><small class="muted">⚡ Respuesta guardada</small>', voz: cache};
     return pensar(q);
+  }
+
+  // ---------- caché de respuestas (pregunta normalizada → respuesta), 80 como máximo, 7 días ----------
+  const claveCache = q => norm(q).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cacheable = q => { const k = claveCache(q); return k.split(' ').filter(w => w.length > 2).length >= 3 && !/^(y|pero|entonces|eso|esto|otra|otro|mas)\b/.test(k); };
+  function cacheLeer(q) {
+    if (!cacheable(q)) return null;
+    const k = claveCache(q), l = store.get('haci_cache', []), x = l.find(e => e.k === k);
+    return x && Date.now() - x.t < 7 * 86400000 ? x.h : null;
+  }
+  function cacheGuardar(q, html) {
+    if (!cacheable(q) || !html || html.length > 20000) return;
+    const k = claveCache(q), l = store.get('haci_cache', []).filter(e => e.k !== k && Date.now() - e.t < 7 * 86400000);
+    l.unshift({k, h: html, t: Date.now()}); store.set('haci_cache', l.slice(0, 80));
+  }
+
+  // ---------- motores de IA: Groq (rápido, opcional) y Gemini ----------
+  const GROQ_PREF = ['openai/gpt-oss-120b', 'qwen/qwen3.6-27b', 'openai/gpt-oss-20b'];
+  const groqClave = () => String(AJ.get().groq || '');
+  const hayMotor = () => navigator.onLine !== false && (!!groqClave() || (IA.lista() && IA.enLinea()));
+  async function groqModelos(forzar) {
+    const c = store.get('haci_groq_mod', null);
+    if (!forzar && c && c.l && c.l.length && Date.now() - c.t < 86400000) return c.l;
+    const r = await conTiempo(fetch('https://api.groq.com/openai/v1/models', {headers: {Authorization: 'Bearer ' + groqClave()}}), 6000);
+    if (!r.ok) throw new Error('Groq respondió ' + r.status + (r.status === 401 ? ' (clave no válida)' : ''));
+    const ids = ((await r.json()).data || []).map(x => x.id);
+    const l = GROQ_PREF.filter(x => ids.includes(x));
+    store.set('haci_groq_mod', {t: Date.now(), l});
+    if (!l.length) throw new Error('Groq no tiene ninguno de los modelos de Haci');
+    return l;
+  }
+  // Groq responde en Markdown: se pasa a las etiquetas que usa la app
+  function mdAHtml(t) {
+    t = String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '');
+    if (/<(p|b|ul|ol|li|br|table)\b/i.test(t)) return t;
+    const lineas = t.split('\n'), out = []; let lista = null;
+    const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<b>$1</b>');
+    const cerrarLista = () => { if (lista) { out.push(`<${lista.t}>${lista.items.map(i => '<li>' + i + '</li>').join('')}</${lista.t}>`); lista = null; } };
+    for (const l0 of lineas) {
+      const l = l0.trim();
+      if (!l) { cerrarLista(); continue; }
+      let m;
+      if ((m = l.match(/^[-*•]\s+(.*)/))) { if (!lista || lista.t !== 'ul') { cerrarLista(); lista = {t: 'ul', items: []}; } lista.items.push(inl(m[1])); continue; }
+      if ((m = l.match(/^\d+[.)]\s+(.*)/))) { if (!lista || lista.t !== 'ol') { cerrarLista(); lista = {t: 'ol', items: []}; } lista.items.push(inl(m[1])); continue; }
+      cerrarLista();
+      if ((m = l.match(/^#{1,6}\s+(.*)/))) out.push('<p><b>' + inl(m[1]) + '</b></p>');
+      else if (/^\|/.test(l) && /\|$/.test(l)) { if (!/^\|[\s:|-]+\|$/.test(l)) out.push('<p>' + inl(l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()).join(' · ')) + '</p>'); }
+      else out.push('<p>' + inl(l) + '</p>');
+    }
+    cerrarLista();
+    return out.join('');
+  }
+  async function groqLlamar(texto, op = {}) {
+    const l = await groqModelos();
+    const modelo = op.compleja ? l[0] : (l.includes('openai/gpt-oss-20b') ? 'openai/gpt-oss-20b' : l[l.length - 1]);
+    const messages = [{role: 'system', content: IA.reglas() + '\nResponde en Markdown sencillo (negritas, listas).'},
+      ...(op.historial || []).map(h => ({role: h.role === 'model' ? 'assistant' : 'user', content: limpiarVoz((h.parts || []).map(p => p.text || '').join('\n')).slice(0, 4000)})),
+      {role: 'user', content: texto}];
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + groqClave()},
+      body: JSON.stringify({model: modelo, messages, stream: true, max_tokens: op.max || 1500, temperature: 0.6})});
+    if (!r.ok) { if (r.status === 404) store.set('haci_groq_mod', null); throw new Error('Groq respondió ' + r.status); }
+    const lector = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', out = '';
+    for (;;) {
+      const {done, value} = await lector.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const linea = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!linea.startsWith('data:')) continue;
+        const dato = linea.slice(5).trim(); if (dato === '[DONE]') continue;
+        try { const j = JSON.parse(dato), c = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (c) { out += c; if (op.onText) op.onText(typeof SEGURIDAD !== 'undefined' && SEGURIDAD.limpiarSalida ? SEGURIDAD.limpiarSalida(mdAHtml(out)) : mdAHtml(out)); } } catch (e) {}
+      }
+    }
+    out = mdAHtml(out).trim();
+    if (!out) throw new Error('Groq no respondió');
+    // La respuesta de Groq también pasa por el filtro de seguridad para niñas y niños
+    if (typeof SEGURIDAD !== 'undefined' && SEGURIDAD.limpiarSalida) out = SEGURIDAD.limpiarSalida(out);
+    return out;
+  }
+  // Usa Groq si hay clave (más rápido); si falla, Gemini; si tampoco, lanza error y Haci responde sin internet
+  async function llamarMotor(texto, op) {
+    let ultimo = '';
+    const onText = t => { ultimo = t; if (op.onText) op.onText(t); };
+    if (groqClave() && navigator.onLine !== false) {
+      try { return {t: await conTiempo(groqLlamar(texto, {...op, onText}), op.ms), motor: 'Groq'}; }
+      catch (e) { if (ultimo && e.message === 'tiempo') return {t: ultimo, motor: 'Groq'}; ultimo = ''; }
+    }
+    if (IA.lista() && IA.enLinea()) {
+      const t = await conTiempo(IA.llamar([{text: texto}], {historial: op.historial, max: op.max, onText}), op.ms).catch(e => { if (ultimo) return ultimo; throw e; });
+      return {t, motor: 'Gemini'};
+    }
+    throw new Error('sin motor');
   }
 
   // ---------- razonamiento ante tareas complejas ----------
@@ -212,7 +311,8 @@ const HACI = (() => {
     const fuentes = [], n = norm(q);
     const tareas = [];
     // a) fichas de materias (sin internet)
-    try { (typeof tBuscarFichas === 'function' ? tBuscarFichas(q) : []).slice(0, 3).forEach(x => fuentes.push({de: 'Ficha de ' + x.m.n, t: x.f[0] + ': ' + x.f[1]})); } catch (e) {}
+    let mejorFicha = 0;
+    try { (typeof tBuscarFichas === 'function' ? tBuscarFichas(q) : []).slice(0, 3).forEach(x => { mejorFicha = Math.max(mejorFicha, x.s || 0); fuentes.push({de: 'Ficha de ' + x.m.n, t: x.f[0] + ': ' + x.f[1]}); }); } catch (e) {}
     // a2) Saberes de Haci: léxico, refranes, historia, datos curiosos y guías (sin internet)
     try { if (typeof SABERES_BUSCAR === 'function') SABERES_BUSCAR(q, 4).forEach(x => fuentes.push({de: x.de, t: String(x.t).slice(0, 900)})); } catch (e) {}
     // b) lo guardado sin internet
@@ -223,6 +323,12 @@ const HACI = (() => {
     if (/(ingles|english|como se dice|que significa|traduce)/.test(n) && window.BIBLIO && typeof bibBuscarEn === 'function') {
       const w = (q.match(/["«]([^"»]+)["»]/) || [])[1] || q.trim().split(/\s+/).pop();
       const r = bibBuscarEn(w); if (r) fuentes.push({de: 'Diccionario de inglés', t: w + ' = ' + String(r.d[1]).replace(/\|/g, ', ')});
+    }
+    // h) bibliotecas comprimidas en el Drive de la estudiante (búsqueda en la nube, máximo 4 s)
+    if (navigator.onLine !== false && typeof TGOOGLE !== 'undefined' && TGOOGLE.lista()) {
+      tareas.push(conTiempo(TGOOGLE.llamar('bib_buscar', {q: q.slice(0, 200), max: 3}), 4000).then(r => {
+        (r.resultados || []).slice(0, 3).forEach(x => fuentes.push({de: 'Biblioteca en Drive: ' + x.titulo, t: String(x.t).slice(0, 1200)}));
+      }).catch(() => {}));
     }
     if (navigator.onLine !== false) {
       // e) Wikipedia en español (o en inglés si la pregunta está en inglés)
@@ -244,8 +350,10 @@ const HACI = (() => {
       }).catch(() => {}));
     }
     if (estado) estado.innerHTML = '<span class="muted">🔎 Buscando en las bibliotecas…</span>';
-    await conTiempo(Promise.allSettled(tareas), 9000).catch(() => {});
-    return fuentes;
+    // Si ya hay buenas fuentes locales (calculadora o ficha muy parecida), no se espera a internet más de 2,5 s
+    const buenas = c || mejorFicha >= 6;
+    await conTiempo(Promise.allSettled(tareas), buenas ? 2500 : 9000).catch(() => {});
+    return fuentes.slice();
   }
   async function pensar(q) {
     const d = pintar('<span class="muted">🔎 Buscando en las bibliotecas…</span>', 'ha');
@@ -253,7 +361,7 @@ const HACI = (() => {
     const lista = fuentes.map((f, i) => `[${i + 1}] ${f.de}: ${f.t}`).join('\n');
     const pie = fuentes.length ? `<br><small class="muted">Fuentes: ${[...new Set(fuentes.map(f => f.de))].map(esc).join(' · ')}</small>` : '';
     const fijar = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
-    if (IA.lista() && IA.enLinea()) {
+    if (hayMotor()) {
       const compleja = esCompleja(q);
       d.innerHTML = `<span class="muted">🧠 ${compleja ? 'Razonando paso a paso…' : 'Pensando…'}</span>`;
       try {
@@ -265,10 +373,10 @@ FUENTES:
 ${lista || '(ninguna)'}
 
 Mensaje: ${q}`;
-        let ultimo = '';
-        const crudo = await conTiempo(IA.llamar([{text: contexto}], {historial, max: compleja ? 4000 : 1500, onText: t => { ultimo = t; d.innerHTML = limpiarHtml(t); $('#haciC').scrollTop = 1e9; }}), compleja ? 90000 : 45000).catch(e => { if (ultimo) return ultimo; throw e; });
-        const html = limpiarHtml(crudo);
+        const r0 = await llamarMotor(contexto, {historial, compleja, max: compleja ? 4000 : 1500, ms: compleja ? 90000 : 45000, onText: t => { d.innerHTML = limpiarHtml(t); const c0 = $('#haciC'); if (c0) c0.scrollTop = 1e9; }});
+        const html = limpiarHtml(r0.t);
         fijar(html + pie);
+        cacheGuardar(q, html + pie);
         historial.push({role: 'user', parts: [{text: q}]}, {role: 'model', parts: [{text: html}]}); historial = historial.slice(-16);
         const mm = mem(); mm.charlas++; guardar(mm);
         if (mm.charlas % 6 === 0) aprenderDeLaCharla();
@@ -276,14 +384,14 @@ Mensaje: ${q}`;
         return null;
       } catch (e) { /* sigue con la respuesta sin Gemini */ }
     }
-    // Sin Gemini (o si tardó): calculadora, el «Pregúntale» de Owl y lo que encontró en las bibliotecas
+    // Sin Gemini (o si tardó): calculadora, el «Pregúntale» de Aura y lo que encontró en las bibliotecas
     const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
     if (calc) { fijar(`🧮 <b>${esc(calc.t)}</b>`); habla(calc.t.replace(/\*/g, ' por ').replace(/\//g, ' entre ')); return null; }
     if (/(ingl|english|como se dice|significa|traduc)/.test(norm(q))) await conTiempo(BIB.cargar(), 5000).catch(() => {});
     let r = null; try { r = OWL_CHAT(q); } catch (e) {}
     if (r && r.html && !r.noEntiende && !/No encontré|Puedo ayudarte con/.test(r.html)) { fijar(r.html); habla(r.voz || r.html); return null; }
     if (fuentes.length) {
-      fijar(`Esto encontré para ti 📚:<br>${fuentes.slice(0, 4).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}${IA.lista() ? '' : '<br><br><small class="muted">Con la clave de Gemini puedo razonarlo contigo paso a paso.</small>'}`);
+      fijar(`Esto encontré para ti 📚:<br>${fuentes.slice(0, 4).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}${hayMotor() ? '' : '<br><br><small class="muted">Con la clave de Gemini o de Groq puedo razonarlo contigo paso a paso.</small>'}`);
       habla(fuentes[0].t.slice(0, 500));
       return null;
     }
@@ -333,7 +441,7 @@ Mensaje: ${q}`;
     try { await TGOOGLE.llamar('haci_memoria', {perfil: nombre() || 'estudiante', memoria: m}); const mm = mem(); mm.sync = Date.now(); guardar(mm); } catch (e) {}
   }
   async function recuperarDeDrive() {
-    if (typeof TGOOGLE === 'undefined' || !TGOOGLE.lista()) return toast('Primero conecta Google en Tareas con Owl → ☁️ Google');
+    if (typeof TGOOGLE === 'undefined' || !TGOOGLE.lista()) return toast('Primero conecta Google en Tareas con Aura → ☁️ Google');
     try {
       const r = await TGOOGLE.llamar('haci_memoria_leer', {perfil: nombre() || 'estudiante'});
       if (r.memoria && r.memoria.creada) { PERFIL.set('haci_mem', r.memoria); toast('Haci recuperó su memoria desde Drive 🧠'); }
@@ -399,7 +507,7 @@ Mensaje: ${q}`;
         <button class="tile" id="ciPal"><span class="em" style="background:#DCEFFF">🃏</span>Palabras de hoy<small>${p.nuevas.length} nuevas · ${p.repaso.length} repaso</small></button>
         <button class="tile" id="ciEsc"><span class="em" style="background:#FFF1CC">👂</span>Escucha y elige<small>Entrena el oído</small></button>
         <button class="tile" id="ciDi"><span class="em" style="background:#DDF5E8">🎤</span>Dilo en voz alta<small>Pronunciación</small></button>
-        <button class="tile" id="ciCon"><span class="em" style="background:#FFDDEE">💬</span>Conversa con Haci<small>${IA.lista() ? 'En inglés, con correcciones' : 'Necesita la clave de Gemini'}</small></button>
+        <button class="tile" id="ciCon"><span class="em" style="background:#FFDDEE">💬</span>Conversa con Haci<small>${IA.lista() || groqClave() ? 'En inglés, con correcciones' : 'Necesita la clave de Gemini o Groq'}</small></button>
         <button class="tile" onclick="go('bibingles')"><span class="em" style="background:#E9E1FF">📚</span>Biblioteca de inglés<small>Gramática y diccionario</small></button>
         <button class="tile" id="ciTri"><span class="em" style="background:#FFE3D8">🏆</span>Trivia en inglés<small>Preguntas reales (internet)</small></button>
       </div><div id="ciR"></div>`;
@@ -491,17 +599,13 @@ Mensaje: ${q}`;
     async todos() { const d = await this.abrir(); return new Promise(ok => { const r = d.transaction('items').objectStore('items').getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); },
     async get(id) { const d = await this.abrir(); return new Promise(ok => { const r = d.transaction('items').objectStore('items').get(id); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }
   };
-  // Trae una dirección de internet; si el navegador no puede (CORS), la pide al Apps Script de la estudiante
+  // Trae una dirección de internet directamente desde el equipo
   async function traer(url, comoTexto) {
     try {
       const r = await fetch(url, {mode: 'cors'});
       if (r.ok) return comoTexto ? r.text() : r.json();
     } catch (e) {}
-    if (typeof TGOOGLE !== 'undefined' && TGOOGLE.lista()) {
-      const j = await TGOOGLE.llamar('traer', {url});
-      return comoTexto ? j.texto : JSON.parse(j.texto);
-    }
-    throw new Error('No se pudo descargar. Revisa el internet o conecta Google en Tareas con Owl.');
+    throw new Error('No se pudo descargar. Revisa el internet e intenta de nuevo.');
   }
   async function fichasGuardadas(q) {
     try {
@@ -512,6 +616,55 @@ Mensaje: ${q}`;
       return it ? `<b>📚 ${esc(it.titulo)}</b> <small class="muted">(guardado de Wikipedia)</small><br>${esc(it.texto)}` : null;
     } catch (e) { return null; }
   }
+  // Compresión gzip con las herramientas del navegador (si no existen, se guarda sin comprimir)
+  const puedeComprimir = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const aB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const deB64 = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  async function comprimir(txt) { return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
+  async function descomprimir(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+  async function subirBibliotecas(est) {
+    if (typeof TGOOGLE === 'undefined' || !TGOOGLE.lista()) throw new Error('Primero conecta Google en Tareas con Aura → ☁️ Google');
+    const items = await DB.todos(); if (!items.length) throw new Error('Aún no hay bibliotecas guardadas en este equipo');
+    const MAX = 4 * 1024 * 1024, gz = puedeComprimir(), paquetes = [];
+    for (const tipo of ['wiki', 'libro', 'dic']) {
+      let grupo = [], tam = 0, n = 1;
+      for (const it of items.filter(x => x.tipo === tipo)) {
+        const t = JSON.stringify(it).length;
+        if (grupo.length && tam + t > MAX) { paquetes.push({tipo, n: n++, items: grupo}); grupo = []; tam = 0; }
+        grupo.push(it); tam += t;
+      }
+      if (grupo.length) paquetes.push({tipo, n, items: grupo});
+    }
+    let i = 0;
+    for (const p of paquetes) {
+      i++; est(`⏳ Subiendo paquete ${i} de ${paquetes.length}…`);
+      const txt = JSON.stringify({v: 1, tipo: p.tipo, items: p.items});
+      const nombre = `haci-${p.tipo}-${p.n}.json${gz ? '.gz' : ''}`;
+      const b64 = gz ? aB64(await comprimir(txt)) : aB64(new TextEncoder().encode(txt));
+      await TGOOGLE.llamar('bib_subir', {nombre, b64});
+    }
+    est(`✅ ${items.length} elementos guardados en Drive en ${paquetes.length} paquete${paquetes.length > 1 ? 's' : ''}${gz ? ' comprimidos' : ''}.`);
+    toast('Bibliotecas guardadas en Drive ☁️');
+  }
+  async function traerBibliotecas(est) {
+    if (typeof TGOOGLE === 'undefined' || !TGOOGLE.lista()) throw new Error('Primero conecta Google en Tareas con Aura → ☁️ Google');
+    est('⏳ Buscando bibliotecas en Drive…');
+    const lista = ((await TGOOGLE.llamar('bib_lista', {})).archivos || []).filter(a => /\.json(\.gz)?$/i.test(a.nombre));
+    if (!lista.length) { est('No hay bibliotecas en Drive todavía.'); return; }
+    let total = 0, i = 0;
+    for (const a of lista) {
+      i++; est(`⏳ Trayendo ${esc(a.nombre)} (${i} de ${lista.length})…`);
+      const r = await TGOOGLE.llamar('bib_bajar', {nombre: a.nombre});
+      const bytes = deB64(r.b64);
+      const txt = /\.gz$/i.test(a.nombre) ? (puedeComprimir() ? await descomprimir(bytes) : null) : new TextDecoder().decode(bytes);
+      if (txt === null) continue;
+      let paq; try { paq = JSON.parse(txt); } catch (e) { continue; }
+      for (const it of (paq.items || [])) if (it && it.id && it.tipo && it.titulo) { await DB.put(it); total++; }
+    }
+    est(`✅ Listo: ${total} elementos traídos desde Drive.`);
+    toast('Bibliotecas traídas desde Drive 📥');
+    setTimeout(bibliotecas, 1200);
+  }
   async function bibliotecas() {
     if (typeof tLimpiar === 'function') tLimpiar();
     if (history.state !== 'haciBib') history.pushState('haciBib', '');
@@ -521,6 +674,8 @@ Mensaje: ${q}`;
       <div class="card"><b>📖 Enciclopedia (Wikipedia en español)</b><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input id="bwQ" placeholder="Ej.: sistema solar"><button id="bwB">🔎</button></div><div id="bwR"></div></div>
       <div class="card"><b>📚 Libros clásicos gratis (Proyecto Gutenberg)</b><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input id="bgQ" placeholder="Ej.: cuentos, Andersen, Quijote"><select id="bgL" style="width:auto"><option value="es">Español</option><option value="en">Inglés</option></select><button id="bgB">🔎</button></div><div id="bgR"></div></div>
       <div class="card"><b>🔤 Diccionario de inglés en línea</b> <small class="muted">(para palabras que no están en la biblioteca)</small><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input id="bdQ" placeholder="Ej.: rainbow"><button id="bdB">🔎</button></div><div id="bdR"></div></div>
+      <div class="card"><b>☁️ Mis bibliotecas en Drive</b><p class="muted" style="margin:4px 0">Guarda comprimido lo que descargaste en el Drive de la estudiante y tráelo a cualquier equipo. Haci también busca ahí cuando le preguntas.</p>
+        <div class="row" style="gap:6px"><button class="sm" id="bdSub">☁️ Guardar mis bibliotecas en Drive</button><button class="sec sm" id="bdBaj">📥 Traer bibliotecas desde Drive</button></div><div id="bdEst" class="muted" style="margin-top:6px"></div></div>
       <div class="card"><b>💾 Guardado sin internet (${guardados.length})</b><div id="bsL">${guardados.length ? guardados.sort((a, b) => b.fecha - a.fecha).map(x => `<button class="sec" style="width:100%;text-align:left;margin:4px 0" data-id="${esc(x.id)}">${x.tipo === 'libro' ? '📚' : x.tipo === 'dic' ? '🔤' : '📖'} ${esc(x.titulo)}</button>`).join('') : '<p class="muted">Aún no hay nada guardado.</p>'}</div></div>
       <div class="card muted" style="font-size:13px">Fuentes libres: Wikipedia (CC BY-SA), Proyecto Gutenberg (dominio público), Free Dictionary API, Open Trivia DB (CC BY-SA). Haci solo guarda contenido para leer y estudiar; la app se mejora con las actualizaciones.</div>`;
     const cargando = el => { el.innerHTML = '<p class="muted">Buscando…</p>'; };
@@ -576,6 +731,9 @@ Mensaje: ${q}`;
       } catch (e) { R0.innerHTML = '<p>😕 No encontré esa palabra.</p>'; }
     };
     view.querySelectorAll('#bsL [data-id]').forEach(b => b.onclick = () => leer(b.dataset.id));
+    const est = t => { const e = $('#bdEst'); if (e) e.innerHTML = t; };
+    $('#bdSub').onclick = async e => { const b = e.target; b.disabled = true; try { await subirBibliotecas(est); } catch (x) { est('😕 ' + esc(x.message)); } finally { b.disabled = false; } };
+    $('#bdBaj').onclick = async e => { const b = e.target; b.disabled = true; try { await traerBibliotecas(est); } catch (x) { est('😕 ' + esc(x.message)); } finally { b.disabled = false; } };
   }
   async function leer(id) {
     const x = await DB.get(id); if (!x) return;
@@ -623,9 +781,10 @@ Mensaje: ${q}`;
     const g = typeof TGOOGLE !== 'undefined' && TGOOGLE.lista();
     modal(`<h2>${AV('haciAv')} Haci</h2>
       <button class="sec" style="width:100%;margin:4px 0" id="opO">🙈 Esconder la burbuja 10 minutos</button>
-      <button class="sec" style="width:100%;margin:4px 0" id="opS">${g ? '☁️ Guardar mi memoria en Drive ahora' : '☁️ Conecta Google en Tareas con Owl para guardar la memoria'}</button>
+      <button class="sec" style="width:100%;margin:4px 0" id="opS">${g ? '☁️ Guardar mi memoria en Drive ahora' : '☁️ Conecta Google en Tareas con Aura para guardar la memoria'}</button>
       ${g ? '<button class="sec" style="width:100%;margin:4px 0" id="opR">📥 Recuperar la memoria desde Drive</button><button class="sec" style="width:100%;margin:4px 0" id="opA">⏰ Activar recordatorios de tareas por correo</button>' : ''}
       <button class="sec" style="width:100%;margin:4px 0" id="opV">🔊 Probar la voz de Haci</button>
+      <button class="sec" style="width:100%;margin:4px 0" id="opG">⚡ Clave de Groq (opcional, respuestas más rápidas)${groqClave() ? ' ✅' : ''}</button>
       <button class="sec" style="width:100%;margin:4px 0" id="opApagar">⛔ Apagar la burbuja (papá)</button>
       <p class="muted" style="font-size:13px">Haci solo guarda cómo aprendes (temas, aciertos y palabras de inglés), nunca datos personales. Papá puede apagar la burbuja en ⚙️ Ajustes.</p>
       <div class="row"><button class="sec" data-cerrar>Cerrar</button></div>`, m => {
@@ -634,7 +793,33 @@ Mensaje: ${q}`;
       const r = m.querySelector('#opR'); if (r) r.onclick = () => { cerrarModal(); recuperarDeDrive(); };
       const a = m.querySelector('#opA'); if (a) a.onclick = async () => { try { const x = await TGOOGLE.llamar('recordatorios_activar', {}); toast(x.mensaje || 'Recordatorios activados ⏰'); } catch (e) { toast(e.message); } };
       m.querySelector('#opApagar').onclick = () => { cerrarModal(); pedirPin(() => { store.set('haci_off', true); cerrar(); visibilidad(); toast('Burbuja apagada. Se enciende desde el inicio.'); }); };
+      m.querySelector('#opG').onclick = () => { cerrarModal(); pedirPin(ajustesGroq); };
       m.querySelector('#opV').onclick = () => habla(`Hola${nombre() ? ' ' + nombre() : ''}, soy Haci. Hello! I'm your English teacher.`);
+    });
+  }
+
+  // Clave de Groq: la pega papá; se guarda solo en este equipo y nunca se muestra completa
+  function ajustesGroq() {
+    const k = groqClave();
+    modal(`<h2>⚡ Clave de Groq</h2>
+      <p class="muted">Opcional. Con ella Haci responde mucho más rápido. Se consigue gratis en <a class="link" href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> → API Keys → Create API Key. Se guarda solo en este equipo.</p>
+      ${k ? `<p>✅ Clave guardada: <b>${esc(k.slice(0, 4))}…${esc(k.slice(-4))}</b></p>` : ''}
+      <input id="gqK" type="password" autocomplete="off" placeholder="${k ? 'Pega otra clave para cambiarla' : 'Pega aquí la clave (empieza por gsk_)'}">
+      <div id="gqM" class="muted" style="margin:8px 0;word-break:break-word"></div>
+      <div class="row" style="gap:6px"><button id="gqOk">💾 Guardar y probar</button>${k ? '<button class="sec" id="gqX">Quitar clave</button>' : ''}<button class="sec" data-cerrar>Cerrar</button></div>`, m => {
+      m.querySelector('#gqOk').onclick = async () => {
+        const v = m.querySelector('#gqK').value.replace(/[\s"'`]/g, '');
+        const msg = m.querySelector('#gqM');
+        if (v) {
+          if (!/^gsk_[A-Za-z0-9]{20,}$/.test(v)) { msg.textContent = 'Esa no parece una clave de Groq: debe empezar por «gsk_».'; return; }
+          const a = AJ.get(); a.groq = v; AJ.set(a); store.set('haci_groq_mod', null); m.querySelector('#gqK').value = '';
+        }
+        if (!groqClave()) { msg.textContent = 'Pega la clave primero.'; return; }
+        msg.textContent = 'Probando…';
+        try { const l = await groqModelos(true); msg.innerHTML = '✅ Groq listo. Modelos: ' + l.map(esc).join(', '); toast('Haci ahora responde con Groq ⚡'); }
+        catch (e) { msg.textContent = '⚠️ ' + e.message; }
+      };
+      const x = m.querySelector('#gqX'); if (x) x.onclick = () => { const a = AJ.get(); delete a.groq; AJ.set(a); store.set('haci_groq_mod', null); cerrarModal(); toast('Clave de Groq quitada'); };
     });
   }
 
@@ -659,7 +844,7 @@ R.haciIngles = () => HACI.clase();
 R.haciBib = () => HACI.bibliotecas();
 R.haciLeer = () => HACI.bibliotecas();
 
-// Haci aprende también de los quiz de Tareas con Owl
+// Haci aprende también de los quiz de Tareas con Aura
 if (typeof tQuizVer === 'function') {
   const quizAntes = tQuizVer;
   tQuizVer = function (titulo, ps, materia) {

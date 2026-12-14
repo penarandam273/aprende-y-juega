@@ -1,4 +1,4 @@
-// ===== v2.4: 📚 Biblioteca de inglés (sin internet) + Owl responde con ella =====
+// ===== v2.4: 📚 Biblioteca de inglés (sin internet) + Aura responde con ella =====
 // Diccionario libre (Wiktionary, FreeDict, Tatoeba, ipa-dict) en biblioteca-ingles.js, que se carga solo al necesitarlo.
 
 const BIB = {
@@ -84,7 +84,7 @@ function bibTema(t, minimo = 3) {
 }
 const bibResumenTema = g => `<b>${g.e} ${esc(g.t)}</b><br>${g.explica}<br>${g.ejemplos.slice(0, 3).map(e => `• <b>${esc(e[0])}</b> = ${esc(e[1])}`).join('<br>')}<br><button class="sm" onclick="go('bibingles');setTimeout(()=>bibGramTema('${g.id}'),60)">📖 Ver la lección completa</button>`;
 
-// ---------- Owl responde con la biblioteca (antes de rendirse) ----------
+// ---------- Aura responde con la biblioteca (antes de rendirse) ----------
 const OWL_CHAT_BASE = OWL_CHAT;
 OWL_CHAT = function (q) {
   const t = norm(q).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -150,9 +150,9 @@ function bibPalabraAPalabra(frase, de) {
     if (d && (de === 'en' || !e)) return `<b>${esc(p)}</b> = ${esc(d.d[1].split('|')[0])}`;
     return e ? `${esc(p)} = <b>${esc(e.en[0])}</b>` : `${esc(p)} = ?`;
   });
-  return {noEntiende: true, html: `No tengo esa frase completa, pero palabra por palabra:<br>${partes.join('<br>')}<br><small class="muted">Para traducir frases enteras usa 🦉✨ Owl Inteligente.</small>`};
+  return {noEntiende: true, html: `No tengo esa frase completa, pero palabra por palabra:<br>${partes.join('<br>')}<br><small class="muted">Para traducir frases enteras usa 🔮✨ Aura Inteligente.</small>`};
 }
-// El chat abre la biblioteca antes de empezar, para que Owl sepa más
+// El chat abre la biblioteca antes de empezar, para que Aura sepa más
 const enChatBase = enChat;
 enChat = function () { BIB.cargar().catch(() => {}).finally(() => enChatBase()); };
 
@@ -171,9 +171,9 @@ R.bibingles = function () {
       <button class="tile" onclick="bibDiccionario()"><span class="em" style="background:#DCEFFF">🔎</span>Diccionario<small>8.000 palabras con ejemplos</small></button>
       <button class="tile" onclick="bibFrases()"><span class="em" style="background:#FFE3D8">💬</span>Frases útiles<small>Saludos, clase, comida…</small></button>
       <button class="tile" onclick="bibPalabraDia()"><span class="em" style="background:#E9E1FF">🎲</span>Palabra al azar<small>Aprende una nueva</small></button>
-      <button class="tile" onclick="enChat()"><span class="em" style="background:#FFDDEE">🦉</span>Pregúntale a Owl<small>Responde con la biblioteca</small></button>
+      <button class="tile" onclick="enChat()"><span class="em" style="background:#FFDDEE">🔮</span>Pregúntale a Aura<small>Responde con la biblioteca</small></button>
     </div>
-    <p><button class="sec" onclick="go('ingles')">🦉 Ir a Inglés</button> <button class="sec" onclick="bibCreditos()">©️ Créditos</button></p>`;
+    <p><button class="sec" onclick="go('ingles')">🔮 Ir a Inglés</button> <button class="sec" onclick="bibCreditos()">©️ Créditos</button></p>`;
   BIB.cargar().catch(() => {});
 };
 
@@ -187,7 +187,7 @@ function bibGramTema(id) {
   const g = GRAMATICA.find(x => x.id === id); if (!g) return bibGramatica();
   const i = GRAMATICA.indexOf(g), sig = GRAMATICA[i + 1];
   view.innerHTML = `<div class="card"><h2>${g.e} ${esc(g.t)}</h2>${owlBox(g.explica)}
-      <div class="row" style="margin-top:8px"><button class="sm" onclick="owlHabla(GRAMATICA[${i}].explica)">🔊 Que Owl me lo explique</button><button class="sm sec" onclick="stopSpeak()">⏹️</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="sm" onclick="owlHabla(GRAMATICA[${i}].explica)">🔊 Que Aura me lo explique</button><button class="sm sec" onclick="stopSpeak()">⏹️</button></div></div>
     <div class="card"><h3>📋 Tabla</h3>${g.tabla.map(r => `<div class="lib"><span><b>${esc(r[0])}</b></span><span class="muted" style="text-align:right">${esc(r[1])} ${btnVoz(r[0].split(' → ').join(', '))}</span></div>`).join('')}
       <p style="margin-top:10px">💡 ${g.extra}</p></div>
     <div class="card"><h3>🗣️ Ejemplos</h3>${g.ejemplos.map(e => `<div class="lib"><span><b>${esc(e[0])}</b><br><small class="muted">${esc(e[1])}</small></span>${btnVoz(e[0], true)}</div>`).join('')}</div>
@@ -304,7 +304,7 @@ function bibCreditos() {
   });
 }
 
-// Botones de acceso desde Inglés y desde Owl Inteligente
+// Botones de acceso desde Inglés y desde Aura Inteligente
 {
   const baseIngles = R.ingles;
   R.ingles = function () {

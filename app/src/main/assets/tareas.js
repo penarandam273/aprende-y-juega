@@ -1,5 +1,5 @@
-// Aprende y Juega · «Tareas con Owl»: el ayudante de tareas de Jana (y de cada perfil).
-// - Owl reconoce a quien estudia (perfil + nivel educativo) y la saluda, recuerda sus tareas y entregas.
+// Aprende y Juega · «Tareas con Aura»: el ayudante de tareas de Jana (y de cada perfil).
+// - Aura reconoce a quien estudia (perfil + nivel educativo) y la saluda, recuerda sus tareas y entregas.
 // - Ayuda por materia (bachillerato y universidad): fichas sin internet + tutor con Gemini que guía paso a paso.
 // - Bibliotecas y buscadores gratuitos para investigar.
 // - Taller: resúmenes, ensayos, redacción, cuentos, oratoria, presentaciones, guiones de video,
@@ -8,7 +8,7 @@
 // - Todo se exporta a Word, PDF, PowerPoint, texto, HTML, Markdown y RTF, y se puede guardar en el Drive de Jana.
 'use strict';
 
-SECCIONES.splice(1, 0, {id: 'tareas', t: 'Tareas con Owl', e: '📚', c: '#E9E1FF', d: 'Ayuda con todas tus tareas'});
+SECCIONES.splice(1, 0, {id: 'tareas', t: 'Tareas con Aura', e: '📚', c: '#E9E1FF', d: 'Ayuda con todas tus tareas'});
 
 // ---------- datos por perfil ----------
 const tGet = (k, d) => PERFIL.get('tar_' + k, d);
@@ -47,7 +47,7 @@ function tLimpiar() { stopSpeak(); window.scrollTo(0, 0); if (cleanup) { try { c
 const tVolver = fn => `<button class="sec sm" onclick="${fn}">← Volver</button>`;
 const tCab = (titulo, volver = "go('tareas')") => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">${titulo}</h2>${tVolver(volver)}</div></div>`;
 
-// ---------- reglas de Owl como tutor de tareas ----------
+// ---------- reglas de Aura como tutor de tareas ----------
 let TAR_ACTIVO = false;
 {
   const reglasAntes = IA.reglas.bind(IA);
@@ -100,11 +100,11 @@ function tGuardarDoc() {
   tSet('docs', l.slice(0, 200)); toast('Guardado en «Mis documentos»'); stars(1);
 }
 
-// Pide algo a Owl con texto que llega poco a poco
+// Pide algo a Aura con texto que llega poco a poco
 async function tPedir(boton, cont, prompt, titulo, materia, op = {}) {
   TAR_ACTIVO = true;
   return Promise.resolve(conIA(() => pensando(boton, async () => {
-    cont.innerHTML = '<div class="owlm" id="tarTxt">🦉 Pensando…</div>';
+    cont.innerHTML = '<div class="owlm" id="tarTxt">🔮 Pensando…</div>';
     const partes = [{text: prompt}];
     if (op.foto) partes.push({inline_data: {mime_type: 'image/jpeg', data: op.foto}});
     const html = limpiarHtml(await IA.llamar(partes, {max: op.max || 4096, onText: t => { const el = $('#tarTxt'); if (el) el.innerHTML = limpiarHtml(t); }}));
@@ -136,7 +136,7 @@ function tLinks(libs, q) {
     `<a class="link" href="${esc(b.url.replace('{q}', enc))}" target="_blank" rel="noopener" style="display:block;margin:4px 0"><button class="sec" style="width:100%;text-align:left">${b.e} ${esc(b.n)}<br><small class="muted">${esc(b.d)}</small></button></a>`).join('');
 }
 
-// ---------- inicio de «Tareas con Owl» ----------
+// ---------- inicio de «Tareas con Aura» ----------
 R.tareas = function () {
   TAR_ACTIVO = true; cleanup = () => { TAR_ACTIVO = false; };
   const nombre = tNombre(), est = tEst(), lista = tTareas(), pend = lista.filter(t => t.estado !== 'lista');
@@ -145,7 +145,7 @@ R.tareas = function () {
   const racha = tRacha(false);
   view.innerHTML = `
     <div class="card" style="background:linear-gradient(135deg,#E9E1FF,#fff)">
-      <div class="row" style="flex-wrap:nowrap"><span style="font-size:44px">🦉📚</span>
+      <div class="row" style="flex-wrap:nowrap">${auraAv(48)}<span style="font-size:30px">📚</span>
         <div><b>¡${saludo}${nombre ? ', ' + esc(nombre) : ''}!</b>
         <div class="muted">${est.nivel ? 'Estudiante ' + esc(tEstTexto()) + '.' : 'Cuéntame en qué grado estás para ayudarte mejor.'}
         ${pend.length ? ` Tienes <b>${pend.length}</b> tarea${pend.length > 1 ? 's' : ''} pendiente${pend.length > 1 ? 's' : ''}.` : ' ¡No tienes tareas pendientes!'}${racha > 1 ? ` 🔥 ${racha} días seguidos estudiando.` : ''}</div></div></div>
@@ -153,7 +153,7 @@ R.tareas = function () {
       <div class="row" style="margin-top:10px;gap:6px"><button class="sm" onclick="tPerfil()">🎓 Mi perfil de estudiante</button><button class="sec sm" onclick="tGoogle()">☁️ Google</button></div>
     </div>
     <div class="grid">
-      <button class="tile" onclick="tAyuda()"><span class="em" style="background:#FFF1CC">🦉</span>Ayúdame con una tarea<small>Escribe o toma foto</small></button>
+      <button class="tile" onclick="tAyuda()"><span class="em" style="background:#FFF1CC">🔮</span>Ayúdame con una tarea<small>Escribe o toma foto</small></button>
       <button class="tile" onclick="tLista()"><span class="em" style="background:#DCEFFF">🗓️</span>Mis tareas<small>${pend.length} pendientes</small></button>
       <button class="tile" onclick="tMaterias()"><span class="em" style="background:#DDF5E8">📘</span>Materias<small>${TAR_MATERIAS.length} materias con fichas</small></button>
       <button class="tile" onclick="tBuscar()"><span class="em" style="background:#FFE3D8">🔎</span>Investigar<small>${TAR_BIBLIOTECAS.length} bibliotecas gratis</small></button>
@@ -169,8 +169,8 @@ R.tareas = function () {
 // ---------- perfil de estudiante ----------
 function tPerfil() {
   const e = tEst();
-  if (!PERFIL.actual()) { modal(`<h2>🎓 Primero un perfil</h2><p>Papá crea tu perfil en <b>⚙️ Ajustes</b> (por ejemplo «Jana») para que Owl te reconozca.</p><div class="row"><button data-aj>⚙️ Ajustes</button><button class="sec" data-cerrar>Ahora no</button></div>`, m => { m.querySelector('[data-aj]').onclick = () => { cerrarModal(); ajustesPapa(); }; }); return; }
-  modal(`<h2>🎓 Hola, ${esc(tNombre())}</h2><p class="muted">Así Owl te explica a tu nivel. No pongas el nombre del colegio ni datos personales.</p>
+  if (!PERFIL.actual()) { modal(`<h2>🎓 Primero un perfil</h2><p>Papá crea tu perfil en <b>⚙️ Ajustes</b> (por ejemplo «Jana») para que Aura te reconozca.</p><div class="row"><button data-aj>⚙️ Ajustes</button><button class="sec" data-cerrar>Ahora no</button></div>`, m => { m.querySelector('[data-aj]').onclick = () => { cerrarModal(); ajustesPapa(); }; }); return; }
+  modal(`<h2>🎓 Hola, ${esc(tNombre())}</h2><p class="muted">Así Aura te explica a tu nivel. No pongas el nombre del colegio ni datos personales.</p>
     <label class="muted">¿Qué estudias?</label>
     <select id="peN"><option value="prim" ${e.nivel === 'prim' ? 'selected' : ''}>Primaria</option><option value="bach" ${e.nivel === 'bach' || !e.nivel ? 'selected' : ''}>Bachillerato</option><option value="uni" ${e.nivel === 'uni' ? 'selected' : ''}>Universidad</option></select>
     <label class="muted" id="peGl">Grado</label><input id="peG" inputmode="numeric" maxlength="2" value="${esc(e.grado || '')}" placeholder="Ej.: 9">
@@ -181,7 +181,7 @@ function tPerfil() {
     m.querySelector('#peOk').onclick = () => {
       const n = m.querySelector('#peN').value;
       tSet('est', {nivel: n, grado: m.querySelector('#peG').value.replace(/\D/g, '').slice(0, 2), carrera: n === 'uni' ? m.querySelector('#peC').value.trim().slice(0, 60) : ''});
-      cerrarModal(); toast('¡Listo! Owl ya te conoce mejor 🦉'); R.tareas();
+      cerrarModal(); toast('¡Listo! Aura ya te conoce mejor 🔮'); R.tareas();
     };
   });
 }
@@ -195,7 +195,7 @@ function tAyuda(materia, tareaId) {
   tLimpiar(); TAR_ACTIVO = true; T_CHAT = [];
   const t = tareaId ? tTareas().find(x => x.id === tareaId) : null;
   if (t) materia = t.materia;
-  view.innerHTML = tCab('🦉 Ayúdame con una tarea') + `<div class="card">
+  view.innerHTML = tCab('🔮 Ayúdame con una tarea') + `<div class="card">
     ${tSelMateria('ayM', materia)}
     <textarea id="ayQ" rows="4" placeholder="Escribe tu tarea o tu pregunta. Ej.: Explícame cómo balancear Fe + O₂ → Fe₂O₃" style="margin-top:8px">${t ? esc(t.titulo + (t.detalle ? '. ' + t.detalle : '')) : ''}</textarea>
     <div class="row" style="gap:6px;margin-top:6px"><label class="sec sm" style="cursor:pointer;padding:8px 12px;border-radius:12px">📷 Foto de la tarea<input id="ayF" type="file" accept="image/*" capture="environment" hidden></label><small class="muted" id="ayFn"></small></div>
@@ -223,7 +223,7 @@ function tAyuda(materia, tareaId) {
     tPedir(b, $('#ayR'), p, (q || 'Tarea').slice(0, 70), m ? m.n : '', {foto}).then(html => {
       if (!html) return;
       T_CHAT.push({role: 'model', parts: [{text: html}]});
-      $('#aySig').innerHTML = `<div class="card"><b>¿Seguimos?</b><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input id="ayS" placeholder="Pregúntale algo más a Owl"><button id="ayB">➤</button></div><div id="ayCh"></div></div>`;
+      $('#aySig').innerHTML = `<div class="card"><b>¿Seguimos?</b><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:6px"><input id="ayS" placeholder="Pregúntale algo más a Aura"><button id="ayB">➤</button></div><div id="ayCh"></div></div>`;
       $('#ayB').onclick = tSeguir; $('#ayS').onkeydown = e => { if (e.key === 'Enter') tSeguir(); };
     });
   });
@@ -231,7 +231,7 @@ function tAyuda(materia, tareaId) {
 async function tSeguir() {
   const q = $('#ayS').value.trim(); if (!q) return;
   $('#ayS').value = '';
-  const caja = document.createElement('div'); caja.innerHTML = `<div class="msg yo">${esc(q)}</div><div class="owlm">🦉 …</div>`; $('#ayCh').appendChild(caja);
+  const caja = document.createElement('div'); caja.innerHTML = `<div class="msg yo">${esc(q)}</div><div class="owlm">🔮 …</div>`; $('#ayCh').appendChild(caja);
   const r = caja.lastChild;
   TAR_ACTIVO = true;
   try {
@@ -243,7 +243,7 @@ async function tSeguir() {
 function tSinInternet(q, materia) {
   const fs = tBuscarFichas(q, materia);
   const m = tMateria(materia);
-  $('#ayR').innerHTML = `<div class="card"><b>🦉 ${!IA.lista() ? 'Owl Inteligente no está activo' : 'Sin internet'}: esto encontré en mis fichas</b>
+  $('#ayR').innerHTML = `<div class="card"><b>🔮 ${!IA.lista() ? 'Aura Inteligente no está activa' : 'Sin internet'}: esto encontré en mis fichas</b>
     <div style="margin-top:8px">${fs.length ? fs.map(x => tFichaHtml(x.m, x.f)).join('') : '<p class="muted">No encontré una ficha para eso. Prueba con otras palabras o busca en las bibliotecas cuando tengas internet.</p>'}</div>
     <h3 style="margin:10px 0 4px">Busca más aquí</h3>${tLinks(m ? m.libs : ['wiki', 'khan', 'colapr', 'youtube'], q)}</div>`;
 }
@@ -254,7 +254,7 @@ async function tQuiz(boton, tema, materia) {
   conIA(() => pensando(boton, async () => {
     const j = await IA.json(`Crea un quiz de 5 preguntas de selección múltiple sobre: ${tema}${m ? ' (materia ' + m.n + ')' : ''}, al nivel de la estudiante. Responde SOLO JSON: {"titulo":"...","preguntas":[{"p":"pregunta","o":["a","b","c","d"],"r":0,"e":"explicación corta de la respuesta"}]} donde r es el índice (0 a 3) de la opción correcta.`, {max: 3000});
     const ps = (j && j.preguntas || []).filter(x => x && x.p && Array.isArray(x.o) && x.o.length >= 2 && x.r >= 0 && x.r < x.o.length).slice(0, 8);
-    if (!ps.length) throw new Error('Owl no pudo armar el quiz');
+    if (!ps.length) throw new Error('Aura no pudo armar el quiz');
     tQuizVer(j.titulo || 'Quiz', ps, materia);
   }));
 }
@@ -296,7 +296,7 @@ function tLista() {
       return `<div class="card" style="border-left:6px solid ${m ? m.c : '#ccc'}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${m ? m.e : '📌'} ${esc(t.titulo)}</b><span class="pill" style="background:${e[2]}">${e[0]} ${e[1]}</span></div>
         <small class="muted">${m ? esc(m.n) + ' · ' : ''}${t.entrega ? 'Entrega ' + esc(t.entrega) + ' (' + tCuando(t.entrega) + ')' : 'Sin fecha'}</small>
         ${t.detalle ? `<p style="margin:6px 0">${esc(t.detalle)}</p>` : ''}
-        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="sm" onclick="tAyuda(null,'${t.id}')">🦉 Ayúdame</button>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="sm" onclick="tAyuda(null,'${t.id}')">🔮 Ayúdame</button>
         <button class="sec sm" onclick="tEstado('${t.id}')">${t.estado === 'lista' ? '↩️ Reabrir' : t.estado === 'haciendo' ? '✅ Terminé' : '✍️ Empecé'}</button>
         <button class="sec sm" onclick="tEditarTarea('${t.id}')">✏️</button><button class="sec sm" onclick="tBorrarTarea('${t.id}')">🗑️</button></div></div>`;
     }).join('') : '<div class="card muted">Aún no tienes tareas anotadas. Toca «➕ Nueva tarea».</div>');
@@ -359,7 +359,7 @@ function tMateriaVer(id) {
   tLimpiar(); TAR_ACTIVO = true;
   const m = tMateria(id); if (!m) return tMaterias();
   view.innerHTML = tCab(`${m.e} ${esc(m.n)}`, 'tMaterias()') + `<div class="card">
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="sm" onclick="tAyuda('${m.id}')">🦉 Pregúntale a Owl</button><button class="sec sm" id="mvQ">❓ Quiz</button><button class="sec sm" onclick="$('#ayR').innerHTML='';tFlash('${m.id}')">🃏 Repaso</button><button class="sec sm" onclick="tSopaMateria('${m.id}')">🔤 Sopa de letras</button></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="sm" onclick="tAyuda('${m.id}')">🔮 Pregúntale a Aura</button><button class="sec sm" id="mvQ">❓ Quiz</button><button class="sec sm" onclick="$('#ayR').innerHTML='';tFlash('${m.id}')">🃏 Repaso</button><button class="sec sm" onclick="tSopaMateria('${m.id}')">🔤 Sopa de letras</button></div></div>
     <div id="ayR"></div>
     <div class="card"><h3 style="margin-top:0">📌 Fichas clave</h3>${m.fichas.map(f => `<details style="margin:6px 0"><summary><b>${esc(f[0])}</b></summary><p style="margin:6px 0 0">${esc(f[1])}</p></details>`).join('')}</div>
     <div class="card"><h3 style="margin-top:0">🔎 Investiga</h3><input id="mvB" placeholder="¿Qué quieres buscar? Ej.: fotosíntesis"><div id="mvL">${tLinks(m.libs, m.n)}</div></div>`;
@@ -398,45 +398,45 @@ function tHerr(id) {
     resumen: `<textarea id="hxT" rows="7" placeholder="Pega aquí el texto que quieres resumir"></textarea>
       <div class="row" style="gap:6px;margin-top:6px"><label class="sec sm" style="cursor:pointer;padding:8px 12px;border-radius:12px">📷 Foto del texto<input id="hxF" type="file" accept="image/*" capture="environment" hidden></label><small class="muted" id="hxFn"></small></div>
       <label class="muted">¿Qué necesitas?</label>${tSel('hxTipo', ['Resumen corto', 'Resumen detallado', 'Ideas clave', 'Mapa conceptual', 'Cuadro sinóptico', 'Línea de tiempo', 'Preguntas de repaso con respuestas', 'Glosario de palabras difíciles'])}
-      <div class="row" style="gap:6px;margin-top:10px"><button id="hxGo">🦉 Hacerlo con Owl</button><button class="sec" id="hxLocal">⚡ Resumen rápido sin internet</button></div>`,
+      <div class="row" style="gap:6px;margin-top:10px"><button id="hxGo">🔮 Hacerlo con Aura</button><button class="sec" id="hxLocal">⚡ Resumen rápido sin internet</button></div>`,
     ensayo: `<input id="hxTema" placeholder="Tema. Ej.: Las redes sociales y los jóvenes">
       <input id="hxPos" placeholder="Tu opinión o postura (opcional)" style="margin-top:6px">
       <label class="muted">Tipo</label>${tSel('hxTipo', ['Argumentativo', 'Expositivo', 'Reflexivo', 'Crítico', 'Comparativo'])}
       <label class="muted">Extensión</label>${tSel('hxLargo', ['400 palabras', '700 palabras', '1000 palabras', '1500 palabras'])}
       <label class="muted">Normas</label>${tSel('hxNorma', ['APA 7', 'ICONTEC', 'Sin normas'])}
       <label class="muted">¿Cómo te ayudo?</label>${tSel('hxModo', ['Guíame para escribirlo yo', 'Hazme el esquema', 'Escribe un borrador completo para estudiarlo'])}
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Empezar</button>`,
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Empezar</button>`,
     redaccion: `<label class="muted">¿Qué quieres hacer?</label>${tSel('hxTipo', ['Corregir mi texto (ortografía, puntuación y estilo)', 'Carta formal', 'Informe', 'Crónica', 'Noticia', 'Reseña de un libro o película', 'Biografía', 'Texto expositivo', 'Correo formal', 'Acta de reunión'])}
       <textarea id="hxT" rows="7" placeholder="Pega tu texto o escribe los datos: tema, a quién va dirigido, lo que debe decir…" style="margin-top:6px"></textarea>
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Hacerlo con Owl</button>`,
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Hacerlo con Aura</button>`,
     cuento: `<label class="muted">Tipo</label>${tSel('hxTipo', ['Cuento', 'Fábula (con moraleja)', 'Mito o leyenda', 'Microrrelato', 'Ciencia ficción', 'Poema', 'Cuento en inglés'])}
       <input id="hxPer" placeholder="Personajes. Ej.: una estudiante y un búho" style="margin-top:6px">
       <input id="hxLug" placeholder="Lugar. Ej.: la Sierra Nevada" style="margin-top:6px">
       <input id="hxVal" placeholder="Mensaje o valor. Ej.: la perseverancia" style="margin-top:6px">
-      <label class="muted">¿Cómo te ayudo?</label>${tSel('hxModo', ['Escríbelo tú, Owl', 'Ayúdame a escribirlo yo (ideas y estructura)'])}
-      <div class="row" style="gap:6px;margin-top:10px"><button id="hxGo">🦉 Crear</button><button class="sec" id="hxAzar">🎲 Idea al azar</button></div>`,
+      <label class="muted">¿Cómo te ayudo?</label>${tSel('hxModo', ['Escríbelo tú, Aura', 'Ayúdame a escribirlo yo (ideas y estructura)'])}
+      <div class="row" style="gap:6px;margin-top:10px"><button id="hxGo">🔮 Crear</button><button class="sec" id="hxAzar">🎲 Idea al azar</button></div>`,
     oratoria: `<input id="hxTema" placeholder="Tema del discurso o exposición">
       <label class="muted">Propósito</label>${tSel('hxTipo', ['Informar (exposición de clase)', 'Convencer (debate)', 'Inspirar o motivar', 'Agradecer (grado, evento)', 'Presentar un proyecto'])}
       <label class="muted">Duración</label>${tSel('hxLargo', ['2 minutos', '3 minutos', '5 minutos', '10 minutos'])}
       <input id="hxPub" placeholder="¿Para quién? Ej.: mi salón, padres de familia" style="margin-top:6px">
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Escribir el discurso</button>
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Escribir el discurso</button>
       <div class="owlm" style="margin-top:10px;background:#FFF4E0"><b>🎤 Consejos de oratoria</b><ul style="margin:6px 0 0"><li>Empieza con algo que atrape: una pregunta, un dato o una historia corta.</li><li>Tres ideas principales bastan. Termina con una frase que se recuerde.</li><li>Mira al público, respira y haz pausas. Habla a unas 120–150 palabras por minuto.</li><li>Practica en voz alta al menos 3 veces con el cronómetro.</li></ul></div>`,
     presentacion: `<input id="hxTema" placeholder="Tema de la presentación">
       <label class="muted">Diapositivas</label>${tSel('hxLargo', ['6', '8', '10', '12', '15'])}
       <input id="hxPub" placeholder="Para quién (opcional)" style="margin-top:6px">
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Armar diapositivas</button>`,
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Armar diapositivas</button>`,
     video: `<input id="hxTema" placeholder="Tema del video">
       <label class="muted">Tipo</label>${tSel('hxTipo', ['Tutorial o explicación', 'Documental corto', 'Noticiero escolar', 'Entrevista', 'Cortometraje', 'Experimento de ciencias'])}
       <label class="muted">Duración</label>${tSel('hxLargo', ['1 minuto', '3 minutos', '5 minutos'])}
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Escribir el guion</button>
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Escribir el guion</button>
       <p class="muted">Para grabar: usa la cámara del celular en horizontal, buena luz natural, habla cerca del micrófono y edita con apps gratuitas como CapCut o el editor de tu galería.</p>`,
     contenido: `<div class="owlm" style="background:#FFF4E0;margin-bottom:10px"><b>🛡️ Reglas de oro antes de publicar</b><ul style="margin:6px 0 0">${TAR_SEGURIDAD_REDES.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
       <input id="hxTema" placeholder="¿De qué quieres enseñar? Ej.: trucos para estudiar química">
       <label class="muted">Formato</label>${tSel('hxTipo', ['Reel o TikTok educativo (30–60 s)', 'Video de YouTube', 'Carrusel de imágenes', 'Podcast escolar', 'Cartelera o periódico mural', 'Campaña del colegio'])}
       <label class="muted">Estilo</label>${tSel('hxModo', ['Divertido', 'Inspirador', 'Explicativo', 'Retos de preguntas'])}
-      <button id="hxGo" style="width:100%;margin-top:10px">🦉 Crear ideas y guion</button>`,
+      <button id="hxGo" style="width:100%;margin-top:10px">🔮 Crear ideas y guion</button>`,
     sopa: `<input id="hxTema" placeholder="Tema. Ej.: la célula">
-      <textarea id="hxT" rows="3" placeholder="Palabras separadas por coma (opcional; si las dejas vacías, Owl las propone)" style="margin-top:6px"></textarea>
+      <textarea id="hxT" rows="3" placeholder="Palabras separadas por coma (opcional; si las dejas vacías, Aura las propone)" style="margin-top:6px"></textarea>
       <div class="row" style="gap:6px;margin-top:10px"><button id="hxGo">🔤 Crear sopa</button><button class="sec" id="hxImp">🖨️ Para imprimir</button></div>
       <div style="margin-top:6px">${tSelMateria('hxMat', '')}</div><small class="muted">O elige una materia y usa sus palabras.</small>`
   };
@@ -488,7 +488,7 @@ function tHerr(id) {
       conIA(() => pensando(go, async () => {
         const j = await IA.json(`Crea una presentación de ${v('#hxLargo')} diapositivas sobre «${v('#hxTema')}» para ${v('#hxPub') || 'una clase'}. Responde SOLO JSON: {"titulo":"...","diapositivas":[{"titulo":"...","puntos":["frase corta", "..."],"notas":"lo que se dice al presentarla (2-4 frases)"}]}. Máximo 5 puntos por diapositiva y 15 palabras por punto. La última diapositiva: conclusiones; y una de referencias reales para consultar (sin inventar).`, {max: 5000});
         const ds = (j && j.diapositivas || []).filter(d => d && d.titulo).map(d => ({titulo: String(d.titulo), puntos: (d.puntos || []).map(String).slice(0, 6), notas: String(d.notas || '')}));
-        if (!ds.length) throw new Error('Owl no pudo armar las diapositivas');
+        if (!ds.length) throw new Error('Aura no pudo armar las diapositivas');
         const html = ds.map((d, i) => `<p><b>${i + 1}. ${esc(d.titulo)}</b></p><ul>${d.puntos.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>${d.notas ? '<p><i>🗣️ ' + esc(d.notas) + '</i></p>' : ''}`).join('');
         tResultado($('#hxR'), html, j.titulo || v('#hxTema'), '', {diapos: ds});
         $('#hxR').insertAdjacentHTML('afterbegin', '<div class="owlm" style="background:#DDF5E8;margin-bottom:8px">✅ Toca <b>📤 Exportar → PowerPoint</b> para descargar las diapositivas (con las notas del presentador).</div>');
@@ -512,7 +512,7 @@ function tHerr(id) {
       if (!ws.length && mat) ws = mat.sopa.slice();
       if (!ws.length) {
         if (!v('#hxTema')) { toast('Escribe un tema, palabras o elige una materia'); return null; }
-        if (!IA.lista() || !IA.enLinea()) { toast('Sin Owl Inteligente: escribe las palabras separadas por coma'); return null; }
+        if (!IA.lista() || !IA.enLinea()) { toast('Sin Aura Inteligente: escribe las palabras separadas por coma'); return null; }
         const j = await pensando(b, () => IA.json(`Dame 10 palabras clave (una sola palabra cada una, máximo 10 letras, sin espacios) sobre «${v('#hxTema')}» para una sopa de letras. Responde SOLO JSON: {"palabras":["..."]}`, {max: 600}));
         ws = (j && j.palabras || []).map(tPalabraSopa).filter(Boolean);
       }
@@ -609,7 +609,7 @@ function tFe() {
     const ws = tTok(q);
     const loc = TAR_BIBLIA.flatMap((t, i) => t.citas.map(c => ({t, i, c, s: ws.reduce((a, w) => a + (tTok(t.tema + ' ' + c[1]).includes(w) ? 1 : 0), 0)}))).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
     $('#feR').innerHTML = `<div class="card"><h3 style="margin-top:0">Pasajes para «${esc(q)}»</h3>${loc.length ? loc.map(x => tCitaHtml(x.c, x.t.tema)).join('') : '<p class="muted">No encontré en mi lista.</p>'}
-      <button class="sec" id="feIA" style="width:100%;margin-top:6px">🦉 Pídele a Owl más pasajes sobre esto</button><div id="feIR"></div></div>`;
+      <button class="sec" id="feIA" style="width:100%;margin-top:6px">🔮 Pídele a Aura más pasajes sobre esto</button><div id="feIR"></div></div>`;
     $('#feIA').onclick = e => tPedir(e.target, $('#feIR'), `Sugiere 5 pasajes de la Biblia católica sobre «${q}». Para cada uno: la cita exacta (libro capítulo, versículos), la idea principal explicada con tus palabras en 1-2 frases y cómo aplicarla en la vida de una estudiante. No copies el texto bíblico; si no estás seguro de una cita, no la pongas. Termina recordando leer cada pasaje en una Biblia católica.`, 'Pasajes sobre ' + q, 'Educación religiosa');
   };
   $('#feB').onclick = buscar; $('#feQ').onkeydown = e => { if (e.key === 'Enter') buscar(); };
@@ -618,7 +618,7 @@ function tCitaHtml(c, tema) {
   const busca = 'https://www.google.com/search?q=' + encodeURIComponent(c[0] + ' Biblia católica');
   return `<div class="owlm" style="background:#fff;border:2px solid #E9E1FF;margin-bottom:8px"><b>📖 ${esc(c[0])}</b><p style="margin:6px 0">${esc(c[1])}</p>
     <div class="row" style="gap:6px;flex-wrap:wrap"><a class="link" href="${busca}" target="_blank" rel="noopener"><button class="sec sm">🔎 Leer el pasaje</button></a>
-    <button class="sec sm" onclick="tFeExplica(this, ${esc(JSON.stringify(c[0]))}, ${esc(JSON.stringify(tema || ''))})">🦉 Explícamelo</button>
+    <button class="sec sm" onclick="tFeExplica(this, ${esc(JSON.stringify(c[0]))}, ${esc(JSON.stringify(tema || ''))})">🔮 Explícamelo</button>
     <button class="sec sm" onclick="tFeReflexion(this, ${esc(JSON.stringify(c[0]))}, ${esc(JSON.stringify(tema || ''))})">📝 Reflexión para la tarea</button></div><div class="feX"></div></div>`;
 }
 function tFeTema(i) {
@@ -650,7 +650,7 @@ function tDocNuevo() {
       <button class="sec sm" data-c="underline" title="Subrayado"><u>U</u></button><button class="sec sm" data-c="h3" title="Subtítulo">T</button>
       <button class="sec sm" data-c="p" title="Párrafo">¶</button><button class="sec sm" data-c="insertUnorderedList" title="Viñetas">• Lista</button>
       <button class="sec sm" data-c="insertOrderedList" title="Numerada">1. Lista</button><button class="sec sm" data-c="tabla" title="Tabla">▦ Tabla</button>
-      <button class="sec sm" data-c="undo" title="Deshacer">↩</button><button class="sec sm" data-c="owl" title="Pedir ayuda a Owl">🦉 Mejorar</button>
+      <button class="sec sm" data-c="undo" title="Deshacer">↩</button><button class="sec sm" data-c="owl" title="Pedir ayuda a Aura">🔮 Mejorar</button>
     </div><div id="dnR"></div></div>`;
   tResultado($('#dnR'), '<p>Escribe aquí tu trabajo…</p>', 'Mi trabajo', '');
   const el = $('#tarTxt'); el.contentEditable = 'true'; el.style.minHeight = '45vh'; el.style.outline = '2px dashed #C9BDFB';
@@ -665,15 +665,15 @@ function tDocNuevo() {
     if (c === 'h3' || c === 'p') document.execCommand('formatBlock', false, c);
     else if (c === 'tabla') document.execCommand('insertHTML', false, '<table><tr><th>Columna 1</th><th>Columna 2</th></tr><tr><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td></tr></table><p><br></p>');
     else if (c === 'owl') {
-      const txt = el.innerText.trim(); if (txt.length < 20) return toast('Escribe un poco más para que Owl te ayude');
-      modal(`<h2>🦉 ¿Qué hago con tu texto?</h2><div class="grid"><button class="tile" data-o="corrige">✍️ Corregir ortografía</button><button class="tile" data-o="mejora">✨ Mejorar la redacción</button><button class="tile" data-o="ideas">💡 Darme ideas para seguir</button><button class="tile" data-o="apa">📝 Revisar citas y referencias</button></div><div class="row" style="margin-top:8px"><button class="sec" data-cerrar>Cerrar</button></div>`, m => {
+      const txt = el.innerText.trim(); if (txt.length < 20) return toast('Escribe un poco más para que Aura te ayude');
+      modal(`<h2>🔮 ¿Qué hago con tu texto?</h2><div class="grid"><button class="tile" data-o="corrige">✍️ Corregir ortografía</button><button class="tile" data-o="mejora">✨ Mejorar la redacción</button><button class="tile" data-o="ideas">💡 Darme ideas para seguir</button><button class="tile" data-o="apa">📝 Revisar citas y referencias</button></div><div class="row" style="margin-top:8px"><button class="sec" data-cerrar>Cerrar</button></div>`, m => {
         m.querySelectorAll('[data-o]').forEach(x => x.onclick = () => {
           cerrarModal();
           const pedidos = {corrige: 'Corrige ortografía, tildes y puntuación de este texto. Devuélvelo corregido completo con el mismo formato y, al final, una lista corta de los errores.', mejora: 'Mejora la redacción de este texto manteniendo las ideas y la voz de la estudiante. Devuélvelo completo y al final explica en 3 viñetas qué cambiaste.', ideas: 'Lee este trabajo y dame ideas concretas para continuarlo y mejorarlo (estructura, argumentos, ejemplos). No lo reescribas.', apa: 'Revisa si este trabajo cita sus fuentes y cómo mejorar las citas y referencias en normas APA 7. No inventes fuentes.'};
           const caja = document.createElement('div'); $('#dnR').appendChild(caja);
           TAR_ACTIVO = true;
           conIA(() => pensando(b, async () => {
-            caja.innerHTML = '<div class="owlm">🦉 Pensando…</div>';
+            caja.innerHTML = '<div class="owlm">🔮 Pensando…</div>';
             const h = limpiarHtml(await IA.llamar([{text: pedidos[x.dataset.o] + '\n\nTexto:\n' + txt}], {max: 4000, onText: t => { caja.innerHTML = '<div class="owlm">' + limpiarHtml(t) + '</div>'; }}));
             caja.innerHTML = `<div class="owlm" style="background:#FFF8E6">${h}</div>${x.dataset.o === 'corrige' || x.dataset.o === 'mejora' ? '<button class="sm" id="dnUsar" style="margin-top:6px">Usar este texto en mi documento</button>' : ''}`;
             const u = caja.querySelector('#dnUsar'); if (u) u.onclick = () => { el.innerHTML = h; sincroniza(); caja.remove(); toast('Listo, ya está en tu documento'); };
@@ -692,7 +692,7 @@ function tDocs() {
   const l = tGet('docs', []);
   view.innerHTML = tCab('🗂️ Mis documentos') + (l.length ? l.map(d => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>📄 ${esc(d.titulo)}</b><small class="muted">${new Date(d.fecha).toLocaleDateString('es-CO')}</small></div>
     <div class="row" style="gap:6px;margin-top:6px"><button class="sm" onclick="tDocAbrir('${d.id}')">Abrir</button><button class="sec sm" onclick="tDocExportar('${d.id}')">📤 Exportar</button><button class="sec sm" onclick="tDocBorrar('${d.id}')">🗑️</button></div></div>`).join('')
-    : '<div class="card muted">Cuando Owl te haga un resumen, ensayo o presentación, toca «💾 Guardar en Mis documentos» y aparecerá aquí.</div>');
+    : '<div class="card muted">Cuando Aura te haga un resumen, ensayo o presentación, toca «💾 Guardar en Mis documentos» y aparecerá aquí.</div>');
 }
 function tDocDe(id) { const d = tGet('docs', []).find(x => x.id === id); if (!d) return null; return {...TEXP.desdeHtml(d.html, d.titulo, d.materia), diapos: d.diapos || undefined}; }
 function tDocAbrir(id) {
@@ -756,7 +756,7 @@ function tGoogle() {
   });
 }
 
-// ---------- Owl reconoce a la estudiante en el inicio ----------
+// ---------- Aura reconoce a la estudiante en el inicio ----------
 {
   const inicioAntes = R.home;
   R.home = function () {
@@ -766,11 +766,11 @@ function tGoogle() {
     if (!pend.length && !tEst().nivel) return;
     const pronto = pend.filter(t => t.entrega && tDias(t.entrega) <= 1).length;
     view.insertAdjacentHTML('afterbegin', `<div class="card" style="background:linear-gradient(135deg,#E9E1FF,#fff);cursor:pointer" onclick="go('tareas')">
-      <div class="row" style="flex-wrap:nowrap"><span style="font-size:34px">🦉</span><div style="flex:1"><b>¡Hola, ${esc(p.nombre)}!</b><br><small class="muted">${pend.length ? `Tienes ${pend.length} tarea${pend.length > 1 ? 's' : ''} pendiente${pend.length > 1 ? 's' : ''}${pronto ? ` · ⏰ ${pronto} para hoy o mañana` : ''}. ¿Te ayudo?` : '¿Tienes tareas hoy? Estoy listo para ayudarte.'}</small></div><span>➜</span></div></div>`);
+      <div class="row" style="flex-wrap:nowrap">${auraAv(38)}<div style="flex:1"><b>¡Hola, ${esc(p.nombre)}!</b><br><small class="muted">${pend.length ? `Tienes ${pend.length} tarea${pend.length > 1 ? 's' : ''} pendiente${pend.length > 1 ? 's' : ''}${pronto ? ` · ⏰ ${pronto} para hoy o mañana` : ''}. ¿Te ayudo?` : '¿Tienes tareas hoy? Estoy listo para ayudarte.'}</small></div><span>➜</span></div></div>`);
   };
 }
 
-// ---------- Owl sin internet responde con las fichas de las materias ----------
+// ---------- Aura sin internet responde con las fichas de las materias ----------
 if (typeof OWL_CHAT === 'function') {
   const OWL_CHAT_ANTES_TAREAS = OWL_CHAT;
   OWL_CHAT = function (q) {
@@ -779,10 +779,10 @@ if (typeof OWL_CHAT === 'function') {
     const fs = tBuscarFichas(q);
     if (fs.length && fs[0].s >= 3) {
       const x = fs[0];
-      return {html: `<b>${x.m.e} ${esc(x.f[0])}</b> <small class="muted">(${esc(x.m.n)})</small><br>${esc(x.f[1])}<br><br><small>📚 Para más ayuda abre <a href="#" onclick="go('tareas');return false">Tareas con Owl</a>.</small>`, voz: x.f[0] + '. ' + x.f[1], noEntiende: false};
+      return {html: `<b>${x.m.e} ${esc(x.f[0])}</b> <small class="muted">(${esc(x.m.n)})</small><br>${esc(x.f[1])}<br><br><small>📚 Para más ayuda abre <a href="#" onclick="go('tareas');return false">Tareas con Aura</a>.</small>`, voz: x.f[0] + '. ' + x.f[1], noEntiende: false};
     }
     if (/\b(tarea|deber|ensayo|resumen|exposici|cuento|oratoria|discurso|biblia|versiculo)/.test(norm(q))) {
-      return {html: `¡Claro que te ayudo! 📚 Abre <a href="#" onclick="go('tareas');return false"><b>Tareas con Owl</b></a>: ahí tengo materias, ensayos, resúmenes, cuentos, oratoria, pasajes bíblicos y exporto tu trabajo a Word, PDF o PowerPoint.`, voz: 'Claro que te ayudo. Abre Tareas con Owl.', noEntiende: false};
+      return {html: `¡Claro que te ayudo! 📚 Abre <a href="#" onclick="go('tareas');return false"><b>Tareas con Aura</b></a>: ahí tengo materias, ensayos, resúmenes, cuentos, oratoria, pasajes bíblicos y exporto tu trabajo a Word, PDF o PowerPoint.`, voz: 'Claro que te ayudo. Abre Tareas con Aura.', noEntiende: false};
     }
     return r;
   };

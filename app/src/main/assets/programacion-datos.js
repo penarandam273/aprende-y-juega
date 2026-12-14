@@ -1,5 +1,5 @@
 // Aprende y Juega · Biblioteca de programación y creación de juegos (funciona sin internet).
-// La usa Teacher Owl para responder («¿qué es un bucle?», «¿cómo hago que mi personaje salte?»)
+// La usa Teacher Aura para responder («¿qué es un bucle?», «¿cómo hago que mi personaje salte?»)
 // y la sección «Programa y crea juegos». Cada lección tiene versión para niños y para adultos.
 'use strict';
 
