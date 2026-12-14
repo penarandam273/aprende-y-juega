@@ -227,3 +227,9 @@ function cambiarToken() {
   PropertiesService.getScriptProperties().deleteProperty('TOKEN_APP');
   configurarPrimeraVez();
 }
+
+// Ejecutar una vez desde el editor para autorizar que Haci traiga libros y artículos de bibliotecas gratuitas
+function autorizarBibliotecas() {
+  const r = traer_('https://es.wikipedia.org/api/rest_v1/page/summary/Sol');
+  Logger.log('Bibliotecas listas: ' + JSON.parse(r.texto).title);
+}
