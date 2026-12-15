@@ -112,6 +112,8 @@ const HACI = (() => {
     elB.addEventListener('pointerdown', e => { ini = {x: e.clientX, y: e.clientY, l: elB.offsetLeft, t: elB.offsetTop}; movio = false; elB.setPointerCapture(e.pointerId); });
     elB.addEventListener('pointermove', e => { if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 8) movio = true; if (movio) ubicar(ini.l + dx, ini.t + dy); });
     elB.addEventListener('pointerup', () => { if (!ini) return; ini = null; if (movio) store.set('haci_pos', {x: elB.offsetLeft, y: elB.offsetTop}); else abrir(); });
+    // Toque largo (tablet lenta): abre igual
+    elB.addEventListener('contextmenu', e => { e.preventDefault(); if (!movio) { ini = null; abrir(); } });
     addEventListener('resize', () => ubicar(elB.offsetLeft, elB.offsetTop));
 
     elP = document.createElement('div'); elP.id = 'haciP'; elP.setAttribute('role', 'dialog'); elP.setAttribute('aria-label', 'Chat con Haci');

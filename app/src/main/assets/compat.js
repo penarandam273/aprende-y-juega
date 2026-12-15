@@ -94,3 +94,22 @@
     addEventListener('resize', function () { requestAnimationFrame(revisar); });
   });
 })();
+
+// En tablets lentas el toque llega tarde y Android lo toma como «toque largo»: selecciona texto y no pulsa.
+// Aquí un toque largo sobre un botón cuenta como toque normal, y los botones no se seleccionan como texto.
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'button,a,[role=button],.tile,.opts>*,#haciB{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}';
+  (document.head || document.documentElement).appendChild(st);
+  var ult = 0;
+  document.addEventListener('click', function () { ult = Date.now(); }, true);
+  document.addEventListener('contextmenu', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || t.closest('input,textarea,select,[contenteditable="true"],.owlm,.leer')) return;
+    e.preventDefault();
+    var b = t.closest('button,a[href],[role=button],[onclick],[data-i],[data-p],[data-q],label');
+    if (!b || b.id === 'haciB' || Date.now() - ult < 700) return;
+    ult = Date.now();
+    b.click();
+  }, true);
+})();
