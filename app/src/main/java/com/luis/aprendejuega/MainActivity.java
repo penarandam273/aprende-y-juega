@@ -667,6 +667,48 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> hablarCola(nueva));
         }
+        /** Descarga texto de bibliotecas abiertas (Gutenberg, Gutendex, Wikisource, Open Library, Internet Archive)
+         *  desde el teléfono, sin el bloqueo CORS del navegador. Responde en window.__traer(id, ok, texto). */
+        @JavascriptInterface
+        public void traerUrl(final String id, final String url) {
+            new Thread(() -> {
+                boolean ok = false; String res;
+                java.net.HttpURLConnection c = null;
+                try {
+                    Uri u = Uri.parse(url);
+                    String h = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
+                    boolean permitido = "https".equals(u.getScheme()) && (h.equals("gutendex.com") || h.endsWith(".gutendex.com") || h.equals("gutenberg.org") || h.endsWith(".gutenberg.org")
+                            || h.endsWith("pglaf.org") || h.endsWith("wikisource.org") || h.endsWith("wikipedia.org") || h.equals("openlibrary.org") || h.endsWith(".openlibrary.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
+                    if (!permitido || !urlSegura(url)) throw new Exception("Esa dirección no está permitida");
+                    String actual = url;
+                    for (int salto = 0; salto < 5; salto++) {
+                        c = (java.net.HttpURLConnection) new java.net.URL(actual).openConnection();
+                        c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(false);
+                        c.setRequestProperty("User-Agent", "AprendeYJuega/2.7 (Android; app educativa)");
+                        int cod = c.getResponseCode();
+                        if (cod >= 300 && cod < 400 && c.getHeaderField("Location") != null) {
+                            actual = new java.net.URL(new java.net.URL(actual), c.getHeaderField("Location")).toString();
+                            if (!actual.startsWith("https://")) throw new Exception("Redirección insegura");
+                            c.disconnect(); continue;
+                        }
+                        if (cod != 200) throw new Exception("El servidor respondió " + cod);
+                        break;
+                    }
+                    java.io.InputStream in = c.getInputStream();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[16384]; int n, total = 0;
+                    while ((n = in.read(b)) > 0) { bo.write(b, 0, n); total += n; if (total > 4 * 1024 * 1024) break; }
+                    in.close();
+                    res = new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                    ok = true;
+                } catch (Exception e) {
+                    res = e.getMessage() == null ? "No se pudo descargar" : e.getMessage();
+                } finally { if (c != null) c.disconnect(); }
+                final String js = "window.__traer && window.__traer(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(res) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            }).start();
+        }
+
         /** Estado del motor de voz: {"estado":0,"listo":true,"motores":["com.google.android.tts"],"es":1,"en":1} */
         @JavascriptInterface
         public String estadoVoz() {

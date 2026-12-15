@@ -122,7 +122,8 @@ function ajustesPapa() {
 
 // ---------- IA (Gemini) ----------
 const IA = {
-  lista() { return !!AJ.get().clave; },
+  lista() { const a = AJ.get(); return !!(a.clave || a.groq); },
+  conGemini() { return !!AJ.get().clave; },
   enLinea() { return navigator.onLine !== false; },
   reglas() {
     const p = PERFIL.actual(), nino = PERFIL.esNino(), edad = PERFIL.edad();
@@ -199,7 +200,8 @@ Seguridad: es una app para niños. Nunca pidas ni guardes datos personales (dire
   async llamar(partes, op = {}) {
     const a = AJ.get();
     if (op.historial) op = {...op, historial: this.limpiarHistorial(op.historial)};
-    if (!a.clave) throw new Error('Falta la clave de Gemini: papá la pone en ⚙️ Ajustes');
+    if (!a.clave && a.groq) return this.llamarGroq(partes, op);
+    if (!a.clave) throw new Error('Falta la clave de Gemini o de Groq: papá la pone en ⚙️ Ajustes');
     if (!this.enLinea()) throw new Error('No hay internet. Aura sin internet sigue en "💬 Pregúntale".');
     const nino = PERFIL.esNino();
     const umbral = nino ? 'BLOCK_LOW_AND_ABOVE' : 'BLOCK_MEDIUM_AND_ABOVE';
@@ -274,6 +276,61 @@ Seguridad: es una app para niños. Nunca pidas ni guardes datos personales (dire
       throw new Error('Gemini no aceptó ninguna forma de la pregunta, así que el problema parece ser la clave. Saca una clave nueva en aistudio.google.com/apikey (botón «Create API key») y pégala en ⚙️ Ajustes. Gemini dijo: ' + m.slice(0, 200));
     }
     throw new Error(ultimo?.message && ultimo.codigo === 'vacio' ? ultimo.message : 'Aura no pudo responder' + (ultimo?.codigo ? ' (' + ultimo.codigo + ')' : '') + '. Intenta otra vez.');
+  },
+  // Groq (OpenAI compatible): se usa cuando no hay clave de Gemini. Rápido y gratis; no ve fotos.
+  async llamarGroq(partes, op = {}) {
+    const a = AJ.get();
+    if (!this.enLinea()) throw new Error('No hay internet. Aura sin internet sigue en "💬 Pregúntale".');
+    if ((partes || []).some(x => x && x.inline_data)) throw new Error('Para leer fotos Aura necesita la clave de Gemini (⚙️ Ajustes). Con Groq solo puede leer texto.');
+    const texto = (partes || []).map(x => x && x.text || '').join('\n');
+    const sistema = this.reglas() + (op.json ? '\nResponde SOLO con un objeto JSON válido, sin texto antes ni después.' : '\n' + this.formato);
+    const messages = [{role: 'system', content: sistema},
+      ...(op.historial || []).map(h => ({role: h.role === 'model' ? 'assistant' : 'user', content: (h.parts || []).map(x => x.text || '').join('\n').slice(0, 4000)})),
+      {role: 'user', content: texto}];
+    const modelos = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.6-27b'];
+    const stream = !!op.onText;
+    let ultimo = null;
+    for (const modelo of modelos) {
+      for (const extra of [true, false]) {
+        const cuerpo = {model: modelo, messages, temperature: op.temp ?? 0.6, max_tokens: Math.min(op.max || 2500, 8000), stream};
+        if (extra && /gpt-oss/.test(modelo)) cuerpo.reasoning_effort = op.compleja ? 'medium' : 'low';
+        if (op.json) cuerpo.response_format = {type: 'json_object'};
+        const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), stream ? 45000 : 60000);
+        if (op.signal) op.signal.addEventListener('abort', () => ctl.abort(), {once: true});
+        try {
+          const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', signal: ctl.signal,
+            headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + a.groq}, body: JSON.stringify(cuerpo)});
+          if (r.status === 401) throw Object.assign(new Error('La clave de Groq no es válida. Pégala otra vez en la burbuja de Haci → ⋯ → ⚡ Clave de Groq.'), {fin: true});
+          if (r.status === 429) throw Object.assign(new Error('Aura está cansada: se acabó el cupo gratis de Groq por ahora. Intenta en un rato.'), {fin: true});
+          if (r.status === 400 && extra) { ultimo = new Error('Groq 400'); continue; }
+          if (!r.ok) { ultimo = new Error('Groq respondió ' + r.status); break; }
+          let t = '';
+          if (!stream) { const j = await r.json(); t = ((j.choices || [])[0] || {}).message?.content || ''; }
+          else {
+            const lector = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+            for (;;) {
+              const {done, value} = await lector.read(); if (done) break;
+              buf += dec.decode(value, {stream: true});
+              let i;
+              while ((i = buf.indexOf('\n')) >= 0) {
+                const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+                if (!l.startsWith('data:')) continue;
+                const d = l.slice(5).trim(); if (d === '[DONE]') continue;
+                try { const c = JSON.parse(d).choices[0].delta.content; if (c) { t += c; op.onText(t); } } catch (e) { }
+              }
+            }
+          }
+          t = String(t).replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+          if (!t) { ultimo = new Error('Aura no encontró qué decir. Pregúntalo de otra forma.'); break; }
+          return t;
+        } catch (e) {
+          if (e.fin) throw e;
+          ultimo = e.name === 'AbortError' ? new Error('Aura tardó demasiado. Revisa el internet e intenta otra vez.') : e;
+          break;
+        } finally { clearTimeout(reloj); }
+      }
+    }
+    throw new Error(ultimo && /Groq|Aura/.test(ultimo.message) ? ultimo.message : 'No pude conectarme con Aura. Revisa el internet.');
   },
   async flujo(prompt, op = {}, onText) { return limpiarHtml(await this.llamar([{text: prompt}], {...op, onText})); },
   async texto(prompt, op = {}) { return limpiarHtml(await this.llamar([{text: prompt}], op)); },

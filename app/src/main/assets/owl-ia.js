@@ -11,7 +11,7 @@ R.owlia = function () {
   view.innerHTML = `
     <div class="card" style="background:linear-gradient(135deg,#FFF1CC,#fff)">
       ${owlBox(`<b>Hello${p ? ', ' + esc(p.nombre) : ''}!</b> Soy Teacher Aura. Ahora puedo explicarte lo que quieras, leer tus fotos, inventar oraciones, armarte un plan y crear mundos para aprender jugando.`)}
-      ${IA.lista() ? '' : '<p class="muted" style="margin-top:8px">⚠️ Para pensar necesito la clave de Gemini.</p><button style="width:100%" onclick="ajustesPapa()">🔑 Poner la clave de Gemini</button>'}
+      ${IA.lista() ? '' : '<p class="muted" style="margin-top:8px">⚠️ Para pensar necesito la clave de Gemini o de Groq.</p><button style="width:100%" onclick="ajustesPapa()">🔑 Poner la clave de Gemini</button>'}
     </div>
     <div class="grid">
       <button class="tile" onclick="owlPregunta()"><span class="em" style="background:#E3F8EE">💬</span>Pregúntame lo que quieras<small>Ej: ¿cómo funciona el verbo to be?</small></button>
@@ -48,6 +48,22 @@ function owlPregunta() {
   pintar();
   const enviar = async (q) => {
     q = (q || $('#preg').value).trim(); if (!q) return;
+    // Órdenes (descargar libros, varias tareas a la vez, habilidades…): las hace Aura en modo agente
+    if (typeof AGENTE !== 'undefined' && AGENTE.esOrden(q)) {
+      $('#preg').value = '';
+      caja.insertAdjacentHTML('beforeend', `<div class="msg yo">${txtSeguro(q)}</div><div class="msg owl" id="agP">🤖 Trabajando…</div>`); caja.scrollTop = caja.scrollHeight;
+      const el = () => $('#agP'), salida = {paso: html => { const e = el(); if (e) { e.innerHTML = '🔮 ' + html; caja.scrollTop = caja.scrollHeight; } return e; }};
+      try {
+        const r = await AGENTE.intentar(q, salida);
+        if (r !== undefined) {
+          if (r) { const d = salida.paso(r.html); if (r.alPintar) r.alPintar(d); if (r.voz) owlHabla(r.voz); }
+          hist.push({role: 'user', parts: [{text: q}]}, {role: 'model', parts: [{text: (el() || {}).innerHTML || 'Listo'}]}); PERFIL.set('owl_chat', hist.slice(-30));
+          const e = el(); if (e) e.removeAttribute('id');
+          return;
+        }
+      } catch (e) { salida.paso('😕 ' + txtSeguro(e.message)); const x = el(); if (x) x.removeAttribute('id'); return; }
+      const e = el(); if (e) e.remove(); caja.lastElementChild && caja.lastElementChild.remove();
+    }
     conIA(async () => {
       $('#preg').value = '';
       const antes = hist.slice(-12);

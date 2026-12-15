@@ -194,6 +194,8 @@ const HACI = (() => {
   async function responder(q) {
     const n = norm(q);
     registrar('charla', {tema: (tTemaDe(q) || '')});
+    // Órdenes (buscar y descargar libros, varias tareas a la vez, habilidades…): las ejecuta Aura en modo agente
+    if (typeof AGENTE !== 'undefined') { try { const a = await AGENTE.intentar(q, AGENTE.salidaHaci()); if (a !== undefined) return a; } catch (e) { console.log('agente', e); } }
     if (/^(abre|abrir|ll[eé]vame|vamos a|quiero (ir|jugar|ver|abrir)|ponme|ir a)\b/.test(n)) {
       const s = buscarSeccion(q);
       if (s) { setTimeout(() => { cerrar(); go(s.id); }, 700); return {html: `¡Vamos! Te abro <b>${esc(s.e || '')} ${esc(s.t)}</b>.`}; }
@@ -268,7 +270,8 @@ const HACI = (() => {
       ...(op.historial || []).map(h => ({role: h.role === 'model' ? 'assistant' : 'user', content: limpiarVoz((h.parts || []).map(p => p.text || '').join('\n')).slice(0, 4000)})),
       {role: 'user', content: texto}];
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + groqClave()},
-      body: JSON.stringify({model: modelo, messages, stream: true, max_tokens: op.max || 1500, temperature: 0.6})});
+      body: JSON.stringify(Object.assign({model: modelo, messages, stream: true, max_tokens: op.max || 1500, temperature: 0.6}, /gpt-oss/.test(modelo) && !groqLlamar.sinEsfuerzo ? {reasoning_effort: op.compleja ? 'medium' : 'low'} : {}))});
+    if (r.status === 400 && !groqLlamar.sinEsfuerzo) { groqLlamar.sinEsfuerzo = true; return groqLlamar(texto, op); }
     if (!r.ok) { if (r.status === 404) store.set('haci_groq_mod', null); throw new Error('Groq respondió ' + r.status); }
     const lector = r.body.getReader(), dec = new TextDecoder();
     let buf = '', out = '';
@@ -297,7 +300,7 @@ const HACI = (() => {
       try { return {t: await conTiempo(groqLlamar(texto, {...op, onText}), op.ms), motor: 'Groq'}; }
       catch (e) { if (ultimo && e.message === 'tiempo') return {t: ultimo, motor: 'Groq'}; ultimo = ''; }
     }
-    if (IA.lista() && IA.enLinea()) {
+    if (IA.conGemini() && IA.enLinea()) {
       const t = await conTiempo(IA.llamar([{text: texto}], {historial: op.historial, max: op.max, onText}), op.ms).catch(e => { if (ultimo) return ultimo; throw e; });
       return {t, motor: 'Gemini'};
     }
@@ -838,7 +841,9 @@ Mensaje: ${q}`;
   addEventListener('error', e => { if (e && e.filename && !/assets\//.test(e.filename)) return; errorGlobal(e && e.message); });
   addEventListener('unhandledrejection', e => errorGlobal(e && e.reason && e.reason.message));
 
-  return {montar, abrir, cerrar, clase, bibliotecas, plan, registrar, habla, mem, sincronizar};
+  return {montar, abrir, cerrar, clase, bibliotecas, plan, registrar, habla, mem, sincronizar, leer,
+    // herramientas internas para Aura en modo agente (haci-agente.js)
+    _: {DB, traer, pintar, groqModelos, groqClave, mdAHtml, conTiempo, nombre, seccionActual, pensar: q => pensar(q), limpiarVoz}};
 })();
 
 // Rutas para que «Volver» funcione en las pantallas de Haci
