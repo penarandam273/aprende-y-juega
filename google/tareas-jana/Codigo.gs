@@ -6,6 +6,7 @@
  *  - guarda los trabajos de la app como Documentos de Google en la carpeta «Tareas de Jana (Aprende y Juega)», una subcarpeta por materia;
  *  - sube archivos (Word, PowerPoint, PDF…) a esa misma carpeta;
  *  - sincroniza la lista de tareas entre celulares;
+ *  - guarda comprimido (gzip) el conocimiento de Aura en dos copias que se turnan, para no llenar el Drive;
  *  - envía a papá un resumen de tareas pendientes y terminadas (a pedido o cada domingo).
  *
  * Primera vez:
@@ -18,9 +19,10 @@
 
 const NOMBRE_CARPETA = 'Tareas de Jana (Aprende y Juega)';
 const ARCHIVO_TAREAS = 'tareas-aprende-y-juega.json';
+const VERSION_SCRIPT = 3;   // 3: conocimiento de Aura comprimido en el Drive
 
 function doGet() {
-  return salida_({ok: true, app: 'Tareas de Jana', version: 1});
+  return salida_({ok: true, app: 'Tareas de Jana', version: VERSION_SCRIPT});
 }
 
 function doPost(e) {
@@ -34,6 +36,9 @@ function doPost(e) {
     if (p.accion === 'bib_buscar') return salida_({ok: true, resultados: bibBuscar_(p.q, p.max)});
     if (p.accion === 'bib_lista') return salida_({ok: true, archivos: bibLista_()});
     if (p.accion === 'bib_bajar') return salida_(bibBajar_(p.nombre));
+    if (p.accion === 'con_estado') return salida_({ok: true, ranuras: conEstado_()});
+    if (p.accion === 'con_bajar') return salida_(conBajar_(p.ranura, p.parte));
+    if (p.accion === 'version') return salida_({ok: true, version: VERSION_SCRIPT});
   } catch (err) {
     return salida_({ok: false, error: String(err && err.message || err)});
   }
@@ -51,6 +56,7 @@ function doPost(e) {
       case 'haci_memoria_leer': return salida_({ok: true, memoria: leerMemoria_(p.perfil)});
       case 'recordatorios_activar': return salida_(activarRecordatorios_());
       case 'bib_subir': return salida_(bibSubir_(p.nombre, p.b64));
+      case 'con_subir': return salida_(conSubir_(p));
       default: return salida_({ok: false, error: 'Acción desconocida'});
     }
   } catch (err) {
@@ -317,3 +323,48 @@ function cambiarToken() {
   configurarPrimeraVez();
 }
 
+
+// ---------- Conocimiento de Aura comprimido (dos ranuras que se turnan: A y B) ----------
+// La app manda el paquete en partes; cada parte se guarda comprimida con gzip (texto base64) en
+// «Conocimiento de Aura (comprimido)». Siempre quedan la copia más nueva y la anterior: el Drive no crece.
+function carpetaCon_() {
+  const raiz = carpetaRaiz_(), it = raiz.getFoldersByName('Conocimiento de Aura (comprimido)');
+  return it.hasNext() ? it.next() : raiz.createFolder('Conocimiento de Aura (comprimido)');
+}
+function conRanura_(r) { const x = String(r || '').toUpperCase(); if (x !== 'A' && x !== 'B') throw new Error('Ranura no válida'); return x; }
+function conEscribir_(nombre, texto) {
+  const c = carpetaCon_(), it = c.getFilesByName(nombre);
+  if (it.hasNext()) it.next().setContent(texto); else c.createFile(nombre, texto, MimeType.PLAIN_TEXT);
+}
+function conLeer_(nombre) { const it = carpetaCon_().getFilesByName(nombre); return it.hasNext() ? it.next().getBlob().getDataAsString() : null; }
+function conSubir_(p) {
+  const r = conRanura_(p.ranura), parte = Math.floor(+p.parte), total = Math.floor(+p.total);
+  if (!(total >= 1 && total <= 200 && parte >= 0 && parte < total)) throw new Error('Parte no válida');
+  const bytes = Utilities.base64Decode(String(p.b64 || ''));
+  if (!bytes.length) throw new Error('La parte llegó vacía');
+  // si la app no pudo comprimir (tablet vieja), comprime aquí
+  const yaGz = !!p.gz, dato = yaGz ? bytes : Utilities.gzip(Utilities.newBlob(bytes, 'application/json')).getBytes();
+  if (parte === 0) conEscribir_('aura-conocimiento-' + r + '.json', JSON.stringify({ranura: r, completa: false, fecha: Date.now()}));
+  conEscribir_('aura-conocimiento-' + r + '-' + parte + '.gz.txt', Utilities.base64Encode(dato));
+  const m = {ranura: r, completa: parte === total - 1, partes: total, fecha: Date.now(), bytesOriginal: +p.bytes || 0, gzApp: yaGz,
+    tamanoDrive: 0, resumen: limpio_(p.resumen, 300)};
+  if (m.completa) {
+    for (let i = 0; i < total; i++) { const t = conLeer_('aura-conocimiento-' + r + '-' + i + '.gz.txt'); m.tamanoDrive += t ? t.length : 0; }
+    conEscribir_('aura-conocimiento-' + r + '.json', JSON.stringify(m));
+  }
+  return {ok: true, completa: m.completa};
+}
+function conEstado_() {
+  const out = {};
+  ['A', 'B'].forEach(r => { const t = conLeer_('aura-conocimiento-' + r + '.json'); out[r] = t ? JSON.parse(t) : null; });
+  return out;
+}
+function conBajar_(ranura, parte) {
+  const r = conRanura_(ranura), t = conLeer_('aura-conocimiento-' + r + '.json');
+  const m = t ? JSON.parse(t) : null; if (!m || !m.completa) throw new Error('Esa copia no está completa');
+  const i = Math.floor(+parte); if (!(i >= 0 && i < m.partes)) throw new Error('Parte no válida');
+  const gz = Utilities.base64Decode(conLeer_('aura-conocimiento-' + r + '-' + i + '.gz.txt') || '');
+  // se devuelve tal como la mandó la app: descomprimido si lo comprimió el servidor
+  const bytes = m.gzApp ? gz : Utilities.ungzip(Utilities.newBlob(gz, 'application/x-gzip')).getBytes();
+  return {ok: true, b64: Utilities.base64Encode(bytes), partes: m.partes, gzApp: m.gzApp};
+}

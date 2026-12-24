@@ -355,9 +355,10 @@ const HACI = (() => {
         const linea = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (!linea.startsWith('data:')) continue;
         const dato = linea.slice(5).trim(); if (dato === '[DONE]') continue;
-        try { const j = JSON.parse(dato), c = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (c) { out += c; if (op.onText) op.onText(typeof SEGURIDAD !== 'undefined' && SEGURIDAD.limpiarSalida ? SEGURIDAD.limpiarSalida(mdAHtml(out)) : mdAHtml(out)); } } catch (e) {}
+        try { const j = JSON.parse(dato), c = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (c) { out += c; if (op.onText) op.onText(op.crudo ? out : (typeof SEGURIDAD !== 'undefined' && SEGURIDAD.limpiarSalida ? SEGURIDAD.limpiarSalida(mdAHtml(out)) : mdAHtml(out))); } } catch (e) {}
       }
     }
+    if (op.crudo) { if (!out.trim()) throw new Error('Groq no respondió'); return out.trim(); }   // código de juegos: sin convertir
     out = mdAHtml(out).trim();
     if (!out) throw new Error('Groq no respondió');
     // La respuesta de Groq también pasa por el filtro de seguridad para niñas y niños
@@ -988,7 +989,7 @@ Mensaje: ${q}`;
 
   return {montar, abrir, cerrar, clase, bibliotecas, plan, registrar, habla, mem, sincronizar, leer,
     // herramientas internas para Aura en modo agente (haci-agente.js)
-    _: {DB, traer, pintar, groqModelos, groqClave, mdAHtml, conTiempo, nombre, seccionActual, pensar: q => pensar(q), limpiarVoz}};
+    _: {DB, llamarMotor, hayMotor, traer, pintar, groqModelos, groqClave, mdAHtml, conTiempo, nombre, seccionActual, pensar: q => pensar(q), limpiarVoz}};
 })();
 
 // Rutas para que «Volver» funcione en las pantallas de Haci

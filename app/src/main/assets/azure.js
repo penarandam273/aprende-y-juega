@@ -75,6 +75,20 @@ const AZURE = (() => {
     if (!revisar(r.codigo) || !r.bytes.length) return null;
     return aB64(r.bytes);
   }
+  // 🎙️ narración larga (guiones de video): se parte por frases y se une el mp3; devuelve Uint8Array o null
+  async function narrar(texto, idioma = 'es-CO', aviso) {
+    if (!usable()) throw new Error(lista() ? (estado().fallo || 'Azure no está disponible ahora') : 'Primero conecta Azure en ⚙️ Ajustes de papá');
+    const frases = String(texto).replace(/\s+/g, ' ').match(/[^.!?¡¿]+[.!?]*|[¡¿][^.!?]+[.!?]*/g) || [String(texto)], trozos = []; let t = '';
+    frases.forEach(f => { if ((t + f).length > 1200 && t) { trozos.push(t); t = ''; } t += f; }); if (t.trim()) trozos.push(t);
+    const partes = [];
+    for (let i = 0; i < trozos.length && i < 40; i++) {
+      if (aviso) aviso(i + 1, trozos.length);
+      const b = await sintetizar(trozos[i].trim(), idioma); if (!b) throw new Error(estado().fallo || 'Azure no respondió');
+      partes.push(deB64(b));
+    }
+    const u = new Uint8Array(partes.reduce((n, x) => n + x.length, 0)); let k = 0; partes.forEach(x => { u.set(x, k); k += x.length; });
+    return u;
+  }
   let audio = null;
   function parar() { if (audio) { try { audio.onended = null; audio.pause(); } catch (e) { } audio = null; } }
   function sonar(b64) {
@@ -212,7 +226,7 @@ const AZURE = (() => {
     return {es: [...new Set(es)], en: [...new Set(en)]};
   }
 
-  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota, pedir};
+  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota, pedir, narrar};
 })();
 
 // La voz de la app también se detiene con el botón de silencio

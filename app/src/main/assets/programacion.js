@@ -1,7 +1,7 @@
 // Aprende y Juega · «Programa y crea juegos» con Teacher Aura
 // - Ruta de 5 niveles (lecciones con práctica y estrellas), diccionario y herramientas: sin internet.
 // - Taller de juegos: 6 juegos para cambiar con perillas o con código, que se juegan aquí mismo.
-// - Aura crea juegos nuevos con Gemini a partir de una idea, los explica y los arregla.
+// - Aura crea juegos nuevos con su cerebro (Azure, Groq o Gemini) a partir de una idea, los explica y los arregla.
 // - Aura (sin internet y con internet) responde preguntas de programación y de diseño de juegos.
 'use strict';
 
@@ -417,13 +417,13 @@ function progEditor(id, mio) {
       <div class="row"><button class="sec" id="explica">🧠 Explícame este juego</button><button class="sec" id="arregla">🔧 Arregla el error</button></div>
       <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="cambio" placeholder="¿Qué le cambio? Ej.: que haya monedas doradas" style="flex:1;min-width:0"><button id="hazlo">✨ Hazlo</button></div>
       <div id="owlResp"></div></div>
-    <div class="card"><div class="row"><button id="guardarMio">💾 Guardar como mío</button><button class="sec" id="exportar">📤 Exportar (.html)</button></div></div>`;
+    <div class="card"><div class="row"><button id="guardarMio">💾 Guardar como mío</button><button class="sec" id="exportar">📤 Exportar (.html)</button><button class="sec" id="aDrive">☁️ Guardar en el Drive</button></div><div id="driveMsg" class="muted"></div></div>`;
   const marco = $('#juegoMarco');
   const correr = () => { progUltimoError = ''; $('#jerror').innerHTML = ''; marco.srcdoc = progHtml(j); setTimeout(() => { try { marco.focus(); } catch (e) {} }, 300); };
   const alMensaje = e => {
     if (e.source !== marco.contentWindow || !e.data) return;
     const d = e.data;
-    if (d.tipo === 'error') { progUltimoError = d.m + (d.l ? ' (línea ' + (d.l - 0) + ')' : ''); $('#jerror').innerHTML = `<div class="owlm" style="background:#FFF4E0;margin-top:8px">🐞 Hay un error: <b>${esc(d.m)}</b><br><small>Toca «🔧 Arregla el error» y Aura te ayuda${IA.lista() ? '' : ' (necesita la clave de Gemini)'}, o revisa el código.</small></div>`; }
+    if (d.tipo === 'error') { progUltimoError = d.m + (d.l ? ' (línea ' + (d.l - 0) + ')' : ''); $('#jerror').innerHTML = `<div class="owlm" style="background:#FFF4E0;margin-top:8px">🐞 Hay un error: <b>${esc(d.m)}</b><br><small>Toca «🔧 Arregla el error» y Aura te ayuda${CEREBRO.hay() ? '' : ' (necesita internet y un cerebro: Gemini, Groq o Azure)'}, o revisa el código.</small></div>`; }
     if (d.tipo === 'record') { const k = 'prog_record_' + (j.base || j.id); if (d.p > progGet(k, 0)) { progSet(k, d.p); toast('🏆 ¡Nuevo récord: ' + d.p + '!'); } }
     if (d.tipo === 'fin') stars(1);
     if (d.tipo === 'otra') correr();
@@ -449,7 +449,7 @@ function progEditor(id, mio) {
       j.codigo = nuevo; $('#cod').value = nuevo; correr();
       $('#owlResp').innerHTML = '<div class="owlm" style="margin-top:8px">🔮 ¡Listo! Ya cambié el juego. Pruébalo arriba. Si no te gusta, toca «↩️» o vuelve a abrir el juego.</div>';
     } else {
-      const r = await IA.texto(pedido, {max: 1400});
+      const r = await CEREBRO.texto(pedido, {max: 1400});
       $('#owlResp').innerHTML = `<div class="owlm" style="margin-top:8px">🔮 ${r} <button class="sec sm" id="oirR">🔊</button></div>`;
       $('#oirR').onclick = () => speak(r.replace(/<[^>]+>/g, ''));
     }
@@ -476,6 +476,18 @@ function progEditor(id, mio) {
     const html = progHtml(j).replace('</body></html>', '<script>addEventListener("message", e => { if (e.data && e.data.tipo === "otra" && parent === window) location.reload(); });<\/script></body></html>');
     saveBlob(new Blob([html], {type: 'text/html'}), (j.t || 'juego').replace(/[^\wáéíóúñ ]+/gi, '').trim() + '.html');
   };
+  // ☁️ Google: el juego queda en el Drive (carpeta «Mis juegos»), se abre en cualquier computador
+  $('#aDrive').onclick = async e => {
+    const m = $('#driveMsg'), bt = e.currentTarget;
+    if (typeof TGOOGLE === 'undefined' || !TGOOGLE.lista()) { m.textContent = 'Primero conecta Google en Tareas con Aura → ☁️ Google.'; return; }
+    j.codigo = $('#cod').value || j.codigo; bt.disabled = true; m.textContent = '⏳ Guardando en el Drive…';
+    try {
+      const html = progHtml(j).replace('</body></html>', '<script>addEventListener("message", e => { if (e.data && e.data.tipo === "otra" && parent === window) location.reload(); });<\/script></body></html>');
+      const r = await TGOOGLE.subirArchivo(new Blob([html], {type: 'text/html'}), (j.t || 'juego').replace(/[^\wáéíóúñ ]+/gi, '').trim() + '.html', 'Mis juegos');
+      m.innerHTML = '✅ Guardado en el Drive, carpeta «Mis juegos». ' + (r.url ? `<a class="link" href="${esc(r.url)}" target="_blank" rel="noopener">Abrir</a>` : '');
+    } catch (er) { m.textContent = '😕 ' + er.message; }
+    bt.disabled = false;
+  };
 }
 
 // ---------- Aura crea y cambia juegos (Gemini) ----------
@@ -501,7 +513,7 @@ async function progIACodigo(pedido, codigoActual) {
   const prompt = codigoActual
     ? `Eres un experto en programación de videojuegos. Modifica este juego según el pedido: «${pedido}».${seguridad}\n${PROG_API}\n\nCódigo actual:\n\`\`\`js\n${codigoActual}\n\`\`\`\nDevuelve el juego COMPLETO ya modificado.`
     : `Eres un experto en programación de videojuegos. Crea un juego divertido y que funcione a la primera según esta idea: «${pedido}».${seguridad}\n${PROG_API}`;
-  const r = await IA.llamar([{text: prompt}], {max: 6000});
+  const r = await CEREBRO.texto(prompt, {max: 6000, crudo: true, ms: 120000});
   return progExtraerCodigo(r);
 }
 function progCrear() {
@@ -514,7 +526,7 @@ function progCrear() {
       <textarea id="ideaJ" rows="4" placeholder="Ej.: un pingüino que se desliza por el hielo y recoge pescados sin chocar con los osos"></textarea>
       <div class="row" style="margin-top:8px">${ideas.map(x => `<button class="sec sm" data-idea="${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <button style="width:100%;margin-top:10px" id="crearJ">✨ Crear mi juego</button>
-      ${IA.lista() ? '' : '<p class="muted" style="margin-top:8px">🔑 Necesita internet y la clave de Gemini (papá la pone en ⚙️ Ajustes). Sin internet puedes usar el Taller de juegos.</p>'}</div>`;
+      ${CEREBRO.hay() ? `<p class="muted" style="margin-top:8px">🧠 Aura programa con ${CEREBRO.nombre()}.</p>` : '<p class="muted" style="margin-top:8px">🔑 Necesita internet y un cerebro (Gemini, Groq o 🔷 Azure en ⚙️ Ajustes de papá). Sin internet puedes usar el Taller de juegos.</p>'}</div>`;
   view.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { $('#ideaJ').value = b.dataset.idea; });
   $('#crearJ').onclick = e => {
     const idea = $('#ideaJ').value.trim(); if (!idea) { $('#ideaJ').focus(); return; }
@@ -613,14 +625,14 @@ function progChat() {
     hist.push({yo: true, t: q}); pintar();
     const r = progRespuesta(q);
     if (r) { hist.push({html: r.html}); progSet('prog_chat', hist.slice(-30)); pintar(); if (r.voz) speak(r.voz.slice(0, 400)); return; }
-    if (!IA.lista() || !IA.enLinea()) {
-      hist.push({html: 'Esa pregunta no está en mi biblioteca sin internet. Prueba con palabras como <b>bucle</b>, <b>variable</b>, <b>saltar</b>, <b>colisión</b>, <b>Scratch</b> o <b>Godot</b>' + (IA.lista() ? ', o conéctate a internet para que la responda mi cerebro grande.' : '. Con la clave de Gemini (⚙️ Ajustes) te respondo cualquier pregunta.')});
+    if (!CEREBRO.hay()) {
+      hist.push({html: 'Esa pregunta no está en mi biblioteca sin internet. Prueba con palabras como <b>bucle</b>, <b>variable</b>, <b>saltar</b>, <b>colisión</b>, <b>Scratch</b> o <b>Godot</b>' + '. Con internet y un cerebro (Gemini, Groq o 🔷 Azure en ⚙️ Ajustes) te respondo cualquier pregunta.'});
       pintar(); return;
     }
     caja.insertAdjacentHTML('beforeend', '<div class="msg owl" id="ppens">🔮 Pensando…</div>'); caja.scrollTop = caja.scrollHeight;
     try {
-      const html = await IA.flujo(q + '\n\nResponde como experto en programación y creación de videojuegos. Paso a paso, con un ejemplo corto' + (progNinos() ? ' y palabras sencillas para un niño.' : ' de código si sirve.') + ' Máximo 200 palabras.', {max: 1600},
-        t => { const el = $('#ppens'); if (el) { el.innerHTML = '🔮 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } });
+      const html = await CEREBRO.texto(q + '\n\nResponde como experto en programación y creación de videojuegos. Paso a paso, con un ejemplo corto' + (progNinos() ? ' y palabras sencillas para un niño.' : ' de código si sirve.') + ' Máximo 200 palabras.', {max: 1600, onText:
+        t => { const el = $('#ppens'); if (el) { el.innerHTML = '🔮 ' + limpiarHtml(t); caja.scrollTop = caja.scrollHeight; } }});
       hist.push({html}); progSet('prog_chat', hist.slice(-30)); pintar();
     } catch (e) { hist.push({html: '😕 ' + esc(e.message)}); pintar(); }
   };

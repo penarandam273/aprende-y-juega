@@ -60,15 +60,15 @@ const RESPALDO = (() => {
     return filas;
   }
 
-  async function crear() {
+  async function crear(op = {}) {
     const local = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i); if (!/^aj_/.test(k)) continue;
       let v = localStorage.getItem(k); try { v = JSON.stringify(sinSecretos(JSON.parse(v))); } catch (e) { }
       local[k] = v;
     }
-    const haci = await leerBD('haci', 'items'), estudio = await aTexto(await leerBD('aj_estudio', 'p'));
-    const voces = await leerBD('aj_azure', 'voz');   // los audios de Azure viajan en el respaldo: sirven aunque Azure caduque
+    const haci = op.libros === false ? [] : await leerBD('haci', 'items'), estudio = op.dibujos === false ? [] : await aTexto(await leerBD('aj_estudio', 'p'));
+    const voces = op.voces === false ? [] : await leerBD('aj_azure', 'voz');   // los audios de Azure viajan en el respaldo: sirven aunque Azure caduque
     const mente = await leerBD('aj_mente', 'r');     // y también lo que Aura aprendió con el cerebro de Azure
     return {app: 'Aprende y Juega', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), local, bd: {haci, estudio, voces, mente}};
   }
@@ -82,6 +82,60 @@ const RESPALDO = (() => {
     const bytes = new TextEncoder().encode(txt);
     return {b64: aB64(bytes.buffer), nombre: `AprendeYJuega-respaldo-${hoy}.json`, mime: 'application/json', bytes: bytes.length};
   }
+
+  // ---------- 🗜️ Conocimiento comprimido en el Drive de Google (Apps Script de Jana) ----------
+  // Dos ranuras (A y B) que se turnan: siempre quedan la copia nueva y la anterior, y el Drive no crece.
+  const PARTE = 2500000;
+  const nubeCfg = () => Object.assign({libros: true, dibujos: true, voces: true, auto: true}, store.get('nube_con', {}));
+  const hayGoogle = () => typeof TGOOGLE !== 'undefined' && TGOOGLE.lista();
+  async function estadoNube() {
+    try { return (await TGOOGLE.llamar('con_estado')).ranuras || {}; }
+    catch (e) { if (/desconocida/i.test(e.message)) throw new Error('Hay que actualizar el script de Google de Jana (versión 3): pega el Codigo.gs nuevo y crea una versión nueva de la implementación.'); throw e; }
+  }
+  async function bytesDe(obj) {
+    const txt = JSON.stringify(obj);
+    if (comprimible()) return {u8: new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()), gz: true, original: txt.length};
+    const u8 = new TextEncoder().encode(txt); return {u8, gz: false, original: u8.length};   // el servidor lo comprime
+  }
+  async function subirNube(aviso = () => {}) {
+    if (!hayGoogle()) throw new Error('Primero conecta Google en Tareas con Aura → ☁️ Google.');
+    if (navigator.onLine === false) throw new Error('No hay internet.');
+    aviso('⏳ Reuniendo todo lo que sabe Aura…');
+    const obj = await crear(nubeCfg()), bd = obj.bd;
+    const resumen = `${(bd.mente || []).length} respuestas aprendidas · ${(bd.voces || []).length} audios · ${(bd.haci || []).length} libros y bibliotecas · ${(bd.estudio || []).length} dibujos`;
+    const {u8, gz, original} = await bytesDe(obj);
+    const est = await estadoNube(), A = est.A, B = est.B;
+    const ranura = !A || !A.completa ? 'A' : (!B || !B.completa ? 'B' : (A.fecha <= B.fecha ? 'A' : 'B'));
+    const total = Math.max(1, Math.ceil(u8.length / PARTE));
+    for (let i = 0; i < total; i++) {
+      aviso(`☁️ Subiendo al Drive: parte ${i + 1} de ${total}…`);
+      await TGOOGLE.llamar('con_subir', {ranura, parte: i, total, gz, bytes: original, resumen, b64: aB64(u8.subarray(i * PARTE, (i + 1) * PARTE))});
+    }
+    const ult = {t: Date.now(), ranura, mb: +(u8.length / 1048576).toFixed(2), resumen};
+    store.set('nube_ultimo', ult);
+    return `Guardado en el Drive (copia ${ranura}, ${ult.mb} MB${gz ? ' comprimidos' : ', el Drive lo comprime'}): ${resumen}.`;
+  }
+  async function bajarNube(aviso = () => {}) {
+    if (!hayGoogle()) throw new Error('Primero conecta Google en Tareas con Aura → ☁️ Google.');
+    const est = await estadoNube();
+    const l = ['A', 'B'].map(r => est[r]).filter(x => x && x.completa).sort((a, b) => b.fecha - a.fecha);
+    if (!l.length) throw new Error('Todavía no hay copias en el Drive. Toca «Guardar en el Drive ahora».');
+    const m = l[0], partes = [];
+    for (let i = 0; i < m.partes; i++) {
+      aviso(`📥 Trayendo del Drive: parte ${i + 1} de ${m.partes}…`);
+      const r = await TGOOGLE.llamar('con_bajar', {ranura: m.ranura, parte: i});
+      const t = atob(r.b64), u = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k); partes.push(u);
+    }
+    aviso('⏳ Cargando en la tablet…');
+    return restaurar(new Blob(partes));
+  }
+  // copia automática una vez por semana, en silencio
+  function autoNube() {
+    const c = nubeCfg(), u = store.get('nube_ultimo', {});
+    if (!c.auto || !hayGoogle() || navigator.onLine === false || Date.now() - (u.t || 0) < 7 * 86400000) return;
+    subirNube().catch(e => store.set('nube_error', {t: Date.now(), m: e.message}));
+  }
+  setTimeout(autoNube, 45000);
 
   // destino: 'compartir' (elige Claro drive en la lista), 'guardarComo' (elige carpeta o nube) o 'descargar'
   async function guardar(destino) {
@@ -138,12 +192,20 @@ const RESPALDO = (() => {
       <div class="card"><h3>📥 Cargar un respaldo</h3>
         <p class="muted">En Claro drive descarga el archivo <b>AprendeYJuega-respaldo-….json</b> (o .gz) y luego elígelo aquí. También sirve para pasar todo a otra tablet.</p>
         <input type="file" id="rpArch" accept=".json,.gz,application/json,application/gzip,*/*" style="width:100%"></div>
-      <div class="card"><h3>🔁 Google Drive</h3><p class="muted">Las tareas y las bibliotecas siguen sincronizando solas con el Drive de Google (☁️ Google en Tareas con Aura). Claro drive es para las copias grandes.</p></div>`;
+      <div class="card"><h3>🗜️ Conocimiento comprimido en el Drive de Google</h3>
+        <p class="muted">Guarda <b>comprimido</b> todo lo que Aura sabe y aprendió (respuestas del cerebro de Azure, audios, libros y bibliotecas, dibujos y progreso) en el Drive de Jana, carpeta «Conocimiento de Aura (comprimido)». Solo hay <b>2 copias que se turnan</b> (la nueva y la anterior), así el Drive no se llena. Las claves no viajan.</p>
+        ${['libros|📚 Libros y bibliotecas', 'dibujos|🖌️ Dibujos', 'voces|🎧 Audios de Azure', 'auto|🔁 Copia automática cada semana'].map(x => { const [k, t] = x.split('|'); return `<label class="row" style="flex-wrap:nowrap;gap:8px"><input type="checkbox" data-nb="${k}" style="width:auto" ${nubeCfg()[k] ? 'checked' : ''}><span>${t}</span></label>`; }).join('')}
+        <div class="row" style="gap:6px;margin-top:8px"><button id="nbSubir">☁️ Guardar en el Drive ahora</button><button class="sec" id="nbBajar">📥 Traer del Drive</button></div>
+        <div id="nbMsg" class="muted" style="margin-top:8px">${(() => { const u = store.get('nube_ultimo', null); return hayGoogle() ? (u ? `Última copia: ${new Date(u.t).toLocaleString('es-CO')} · ${u.mb} MB · ${esc(u.resumen)}` : 'Aún no hay copias en el Drive.') : 'Para usarlo, conecta Google en Tareas con Aura → ☁️ Google.'; })()}</div></div>`;
     const msg = t => { const m = $('#rpMsg'); if (m) m.innerHTML = t; };
     const correr = async (dest, b) => { b.disabled = true; msg('⏳ Preparando el respaldo…'); try { msg('✅ ' + esc(await guardar(dest))); } catch (e) { msg('😕 ' + esc(e.message)); } b.disabled = false; };
     $('#rpClaro').onclick = e => correr('compartir', e.currentTarget);
     $('#rpComo').onclick = e => correr(typeof Android !== 'undefined' && Android.guardarComo ? 'guardarComo' : 'descargar', e.currentTarget);
     window.onGuardadoComo = t => { msg('✅ ' + esc(t)); toast(t); };
+    const nm = t => { const m = $('#nbMsg'); if (m) m.innerHTML = t; };
+    view.querySelectorAll('[data-nb]').forEach(c => c.onchange = () => { const x = nubeCfg(); x[c.dataset.nb] = c.checked; store.set('nube_con', x); });
+    $('#nbSubir').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { nm('✅ ' + esc(await subirNube(t => nm(esc(t))))); } catch (er) { nm('😕 ' + esc(er.message)); } b.disabled = false; };
+    $('#nbBajar').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { nm('✅ ' + esc(await bajarNube(t => nm(esc(t))))); toast('Conocimiento traído del Drive ☁️'); setTimeout(() => location.reload(), 2500); } catch (er) { nm('😕 ' + esc(er.message)); } b.disabled = false; };
     $('#rpArch').onchange = async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       msg('⏳ Cargando el respaldo…');
@@ -152,7 +214,7 @@ const RESPALDO = (() => {
     };
   }
 
-  return {crear, empacar, guardar, restaurar, pantalla, leerArchivo};
+  return {crear, empacar, guardar, restaurar, pantalla, leerArchivo, subirNube, bajarNube, estadoNube};
 })();
 
 // sección en el inicio y en el menú

@@ -16,3 +16,10 @@ Si la cuenta de Jana es de menor de 13 años con Family Link, Google puede bloqu
 puede publicarlo con su propia cuenta y los trabajos quedarán en el Drive de papá.
 
 Para cambiar el token: ejecuta **cambiarToken** y pega el nuevo en la app.
+
+## Actualizar a la versión 3 (conocimiento comprimido de Aura)
+1. Abre el proyecto «Tareas de Jana» en https://script.google.com con la cuenta de Jana.
+2. Reemplaza todo `Código.gs` por el `Codigo.gs` nuevo y guarda (💾).
+3. **Implementar → Gestionar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar.**
+   La URL `/exec` y el token no cambian: no hay que tocar nada en la app.
+4. En la app: ☁️ Respaldo → «☁️ Guardar en el Drive ahora».

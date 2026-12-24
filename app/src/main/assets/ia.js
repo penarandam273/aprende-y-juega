@@ -379,9 +379,9 @@ function fotoA64(file, max = 1600) {
 
 // Pide configurar la IA si falta, y luego sigue
 function conIA(seguir) {
-  if (IA.lista()) return seguir();
+  if (IA.lista() || (typeof CEREBRO !== 'undefined' && CEREBRO.hay())) return seguir();
   modal(`<h2>🔮 Aura necesita su cerebro</h2>
-    <p>Para esta actividad Aura usa inteligencia artificial con internet. Papá debe poner la clave de Gemini en <b>⚙️ Ajustes</b>.</p>
+    <p>Para esta actividad Aura usa inteligencia artificial con internet. Papá debe conectar un cerebro en <b>⚙️ Ajustes</b>: Gemini, Groq o 🔷 Azure.</p>
     <div class="row"><button data-aj>⚙️ Ajustes de papá</button><button class="sec" data-cerrar>Ahora no</button></div>`, m => {
     m.querySelector('[data-aj]').onclick = () => { cerrarModal(); ajustesPapa(); };
   });

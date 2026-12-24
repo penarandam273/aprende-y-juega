@@ -1,3 +1,20 @@
+# Aprende y Juega 2.11
+
+## Novedades de la versión 2.11
+- **🎬 Estudio de YouTube** (sección nueva): ideas de videos por categoría, guion con gancho/partes/cierre y tiempos,
+  título (menos de 60 letras), descripción con capítulos y hashtags, etiquetas, **miniatura** 1280×720 o vertical para
+  Shorts, **teleprompter** con velocidad y espejo, plan de videos por estado y fecha, y «Canal seguro» (lista antes de
+  publicar y cómo crear el canal con papá). Sin internet usa plantillas; con un cerebro Aura escribe todo.
+  🎙️ Narración del guion con voz de Azure (mp3) y ☁️ guion a Google Docs / miniatura al Drive («Canal de YouTube»).
+  La app no publica nada en YouTube.
+- **🧠 Cerebro común** (`CEREBRO.texto`): Azure → Groq → Gemini. «Aura crea tu juego», «Explícame», «Arregla el error» y
+  «Aura programador» ya no dependen solo de Gemini.
+- **☁️ Juegos al Drive**: botón en el editor de juegos (carpeta «Mis juegos»).
+- **🗜️ Conocimiento comprimido en el Drive de Jana** (Respaldo): todo lo aprendido, audios, libros y dibujos van con gzip
+  a «Conocimiento de Aura (comprimido)» en dos copias que se turnan (A y B): el Drive no crece. Copia automática semanal
+  y «Traer del Drive». Requiere el script de Google versión 3 (`google/tareas-jana/Codigo.gs`).
+- Prueba: `node herramientas/pruebas/prueba-2.10.js`.
+
 # Aprende y Juega 2.10
 
 ## Novedades de la versión 2.10: 🧠 cerebro de Azure (opcional, mientras dure la cuenta del SENA)

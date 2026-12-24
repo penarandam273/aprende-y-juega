@@ -78,6 +78,7 @@ const AZCEREBRO = (() => {
       ...(op.historial || []).map(h => ({role: h.role === 'model' ? 'assistant' : 'user', content: H.limpiarVoz((h.parts || []).map(p => p.text || '').join('\n')).slice(0, 4000)})),
       {role: 'user', content: texto}];
     const m = await completar({messages, max_tokens: op.max || 1500, temperature: 0.6}, Math.min(op.ms || 45000, 60000));
+    if (op.crudo) { if (!String(m.content || '').trim()) throw new Error('Azure no respondió'); return String(m.content).trim(); }
     let out = H.mdAHtml(m.content || '').trim();
     if (!out) throw new Error('Azure no respondió');
     if (typeof SEGURIDAD !== 'undefined' && SEGURIDAD.limpiarSalida) out = SEGURIDAD.limpiarSalida(out);
@@ -184,3 +185,20 @@ const AZCEREBRO = (() => {
 
   return {lista, usable, responder, completar, aprender, recordar, estudiar, contar, temasPendientes, ajustes, estado, direccion};
 })();
+
+// ---------- 🧠 CEREBRO: un solo camino para toda la app (Azure → Groq → Gemini) ----------
+// op.crudo = true devuelve el texto tal cual (para código); si no, HTML listo para mostrar.
+const CEREBRO = {
+  hay() { try { return HACI._.hayMotor() || (IA.lista() && IA.enLinea()); } catch (e) { return false; } },
+  nombre() { return AZCEREBRO.usable() ? 'Azure' : (HACI._.groqClave() ? 'Groq' : 'Gemini'); },
+  async texto(prompt, op = {}) {
+    if (HACI._.hayMotor()) {
+      try {
+        const r = await HACI._.llamarMotor(prompt, {max: op.max || 1500, ms: op.ms || 90000, primero: op.primero || 40000, crudo: op.crudo, onText: op.onText});
+        return op.crudo ? r.t : limpiarHtml(r.t);
+      } catch (e) { if (!(IA.lista() && IA.enLinea())) throw new Error('Aura no pudo pensar ahora (' + (e.message || 'sin motor') + '). Intenta en un momento.'); }
+    }
+    if (IA.lista() && IA.enLinea()) return op.crudo ? IA.llamar([{text: prompt}], {max: op.max, onText: op.onText}) : IA.texto(prompt, {max: op.max});
+    throw new Error('Aura necesita internet y un cerebro: Azure, Groq o Gemini (⚙️ Ajustes de papá).');
+  }
+};
