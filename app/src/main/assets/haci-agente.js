@@ -256,7 +256,7 @@ Al final responde en español, breve y alegre, en Markdown sencillo, diciendo qu
     const estado = {};
     for (let vuelta = 0; vuelta < 6; vuelta++) {
       const r = await H().conTiempo(fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + H().groqClave()},
-        body: JSON.stringify({model: modelo, messages, tools: HERRAMIENTAS(), tool_choice: 'auto', temperature: 0.3, max_tokens: 1800})}), 60000);
+        body: JSON.stringify({model: modelo, messages, tools: HERRAMIENTAS(), tool_choice: 'auto', temperature: 0.3, max_tokens: 1800})}), 25000);
       if (!r.ok) throw new Error('Groq respondió ' + r.status);
       const m = ((await r.json()).choices || [])[0].message || {};
       const llamadas = m.tool_calls || [];

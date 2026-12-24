@@ -24,6 +24,7 @@ SECCIONES.find(s => s.id === 'juegos').d = `${nuevosJuegos.length + 8} juegos pa
 // Ronda de preguntas de opción múltiple reutilizable
 function rondaOpciones({titulo, total = 10, gen, record, alFinal}) {
   let n = 0, ok = 0;
+  const yo = rondaOpciones.vez = (rondaOpciones.vez || 0) + 1;   // si se abre otro juego, el temporizador de este no lo pisa
   function sig() {
     if (n >= total) {
       const e = ok >= total * .9 ? 3 : ok >= total * .7 ? 2 : ok >= total * .4 ? 1 : 0;
@@ -45,7 +46,7 @@ function rondaOpciones({titulo, total = 10, gen, record, alFinal}) {
       if (!bien) b.classList.add('bad');
       bien ? (SFX.ok(), ok++) : SFX.bad();
       $('#fb').innerHTML = bien ? '¡Correcto! 🎉' : (q.explica || 'La respuesta era: ' + q.ops[q.ok]);
-      n++; setTimeout(() => $('#fb') && sig(), bien ? 900 : 2200);
+      n++; setTimeout(() => $('#fb') && rondaOpciones.vez === yo && sig(), bien ? 900 : 2200);
     });
   }
   sig();

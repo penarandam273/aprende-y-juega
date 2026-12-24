@@ -34,6 +34,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONArray;
@@ -57,6 +58,9 @@ public class MainActivity extends Activity {
     private static final int REQ_MIC = 7;
     private static final int REQ_MIC_VOZ = 8;
     private static final int REQ_ARCHIVO = 9;
+    private static final int REQ_GUARDAR_COMO = 10;
+    private byte[] guardarComoBytes;
+    private String guardarComoNombre;
     private ValueCallback<Uri[]> archivoCb;
     private Uri fotoUri;
     private WebView webImprimir;          // WebView aparte para imprimir o guardar en PDF un documento
@@ -308,6 +312,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_GUARDAR_COMO) {
+            // «Guardar como…»: se escribe el archivo donde la persona eligió (una carpeta o una nube como Claro drive)
+            String msg;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && guardarComoBytes != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(data.getData())) { os.write(guardarComoBytes); msg = "Guardado: " + guardarComoNombre; }
+                catch (Exception e) { msg = "No se pudo guardar: " + e.getMessage(); }
+            } else msg = "No se guardó (cancelado)";
+            guardarComoBytes = null;
+            final String js = "window.onGuardadoComo && window.onGuardadoComo(" + JSONObject.quote(msg) + ")";
+            runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            return;
+        }
         if (requestCode != REQ_ARCHIVO || archivoCb == null) return;
         Uri[] res = null;
         if (resultCode == RESULT_OK) {
@@ -573,8 +589,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String shareFile(String base64, String name, String mime) {
             String r = saveFile(base64, name, mime);
-            if (Build.VERSION.SDK_INT < 29 || ultimoArchivo == null) return r;
-            final Uri uri = ultimoArchivo;
+            Uri u0 = ultimoArchivo;
+            if (Build.VERSION.SDK_INT < 29 || u0 == null) {
+                // Android 9 o anterior: se comparte una copia con FileProvider (antes no se podía compartir)
+                try {
+                    File dir = new File(getCacheDir(), "compartir"); dir.mkdirs();
+                    File f = new File(dir, name);
+                    try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(base64, Base64.DEFAULT)); }
+                    u0 = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".archivos", f);
+                } catch (Exception e) { return r; }
+            }
+            final Uri uri = u0;
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(Intent.ACTION_SEND);
@@ -586,6 +611,21 @@ public class MainActivity extends Activity {
                 }
             });
             return r;
+        }
+
+        /** «Guardar como…»: abre el selector de Android para elegir carpeta o nube (Claro drive, Drive, la memoria). */
+        @JavascriptInterface
+        public String guardarComo(String base64, String name, String mime) {
+            try {
+                guardarComoBytes = Base64.decode(base64, Base64.DEFAULT);
+                guardarComoNombre = name;
+                final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(mime);
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                runOnUiThread(() -> { try { startActivityForResult(i, REQ_GUARDAR_COMO); } catch (Exception e) { guardarComoBytes = null; } });
+                return "ok";
+            } catch (Exception e) { return "No se pudo: " + e.getMessage(); }
         }
 
         /** Comparte un texto (por ejemplo un resumen) con cualquier app. */

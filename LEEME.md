@@ -1,4 +1,20 @@
-# Aprende y Juega 2.7
+# Aprende y Juega 2.8
+
+## Novedades de la versión 2.8
+- 💬 **Aura ya no se queda callada**: responde al instante con lo que sabe en la tablet y, si hay internet,
+  después amplía la respuesta con Groq o Gemini. Si internet está lento o la IA no contesta, ya no espera casi un
+  minuto: deja de intentar durante 2 minutos y sigue respondiendo con su biblioteca.
+- 📚 **Biblioteca de conocimiento**: de 127 a 422 fichas en 23 materias, sin internet (conocimiento-1.js a 4.js).
+  Materias nuevas: 🌎 Medio ambiente, 🕹️ Programación y videojuegos y 🧠 Técnicas de estudio. Inglés con
+  gramática completa (to be, modales, condicionales, voz pasiva, phrasal verbs…).
+- 🗣️ **Charla sin internet** en español e inglés («What is your name?», «How are you?», «¿qué puedes hacer?»).
+- 🦋 **Aura reconoce a Jana**: «soy Jana» cambia a su perfil y le cuenta sus tareas y entregas cercanas; al abrir
+  la burbuja la saluda con su información.
+- 🎮 **4 juegos nuevos**: Quiz de materias, Completa la frase (inglés), Verbos irregulares y ¿Verdadero o falso?
+- ☁️ **Respaldo en Claro drive**: guarda una copia de todo (sin las claves) con «Compartir» → Claro drive o con
+  «Guardar como…», y la carga en otra tablet. «Compartir» ahora también funciona en Android 9.
+- 🕹️ Aura abre «Programa y crea juegos» cuando le dicen «enséñame a programar».
+
 
 ## Novedades de la versión 2.7
 - **🔮 Owl ahora es Aura**: la profesora de la app tiene avatar de aura animado (ojos que parpadean y boca que se
@@ -155,7 +171,10 @@ App educativa para niños de 6 a 12 años. Casi todo funciona sin internet.
 - Todo el contenido está en `app/src/main/assets/`:
   - `ingles-datos.js`: temas, palabras y frases de inglés (para agregar más, copia una línea y cámbiala).
   - `ingles.js`: Teacher Owl y las actividades de inglés.
-  - `juegos3.js`: los 8 juegos nuevos.
+  - `juegos3.js` y `juegos4.js`: los juegos nuevos.
+  - `conocimiento-1.js` a `conocimiento-4.js`: la biblioteca de Aura por materia (copia una línea para agregar una ficha).
+  - `respaldo.js`: respaldo en Claro drive.
+  - Prueba: `node herramientas/pruebas/prueba-2.8.js`.
   - `data.js`, `songs.js`, `app.js`, `juegos2.js`, `karaoke.js`: el resto de la app.
 - `MainActivity.java` agrega lo que el WebView no trae: guardar archivos, leer en voz alta en español e inglés,
   y el reconocimiento de voz.

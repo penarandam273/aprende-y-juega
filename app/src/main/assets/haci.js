@@ -142,7 +142,7 @@ const HACI = (() => {
   function pintar(html, quien) {
     const c = $('#haciC'); if (!c) return null;
     const d = document.createElement('div'); d.className = 'hMsg ' + (quien === 'yo' ? 'yo' : 'ha'); d.innerHTML = html; c.appendChild(d); c.scrollTop = c.scrollHeight;
-    chat.push({quien, html}); if (chat.length > 60) chat = chat.slice(-60);
+    chat.push({quien, html, d}); if (chat.length > 60) chat = chat.slice(-60);
     return d;
   }
   const seccionActual = () => { const id = history.state || 'home'; return SECCIONES.find(s => s.id === id) || {id: 'home', t: 'Inicio', d: 'la pantalla principal'}; };
@@ -157,7 +157,9 @@ const HACI = (() => {
   function saludo() {
     const n = nombre(), h = new Date().getHours(), s = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
     const m = mem(), racha = m.dias.length;
-    return `${s}${n ? ', <b>' + esc(n) + '</b>' : ''} ✨ Soy <b>Haci</b>. Estoy aquí para ayudarte en toda la app: tareas, inglés, juegos o lo que necesites.${racha > 1 ? ` Llevamos ${racha} días aprendiendo juntas.` : ''} ¿Qué hacemos?`;
+    // con perfil (por ejemplo Jana) la saluda por su nombre y le cuenta cómo van sus tareas; sin perfil le pregunta quién es
+    if (n) return `${s}, <b>${esc(n)}</b> ✨ Soy <b>Aura</b> (Haci). Estoy aquí para ayudarte en toda la app: tareas, inglés, juegos o lo que necesites.${resumenPersonal()}`;
+    return `${s} ✨ Soy <b>Aura</b> (Haci). Estoy aquí para ayudarte en toda la app: tareas, inglés, juegos o lo que necesites.${racha > 1 ? ` Llevamos ${racha} días aprendiendo juntas.` : ''} ¿Quién eres? Dime «soy Jana» (o tu nombre) para reconocerte.`;
   }
   function abrir() {
     if (!elP) return;
@@ -176,7 +178,9 @@ const HACI = (() => {
   async function enviar() {
     const inp = $('#haciQ'), q = inp.value.trim(); if (!q) return;
     inp.value = ''; pintar(esc(q), 'yo');
-    const r = await responder(q);
+    let r;
+    try { r = await responder(q); }
+    catch (e) { console.log('responder', e); r = respuestaDeEmergencia(q); }   // Aura nunca se queda callada
     if (r) { const d = pintar(r.html, 'ha'); if (r.voz !== false) habla(r.voz || r.html, r.idioma); if (r.alPintar) r.alPintar(d); }
   }
 
@@ -191,16 +195,73 @@ const HACI = (() => {
     }
     return punt ? mejor : null;
   }
+  // ---------- charla sin internet (español e inglés): Aura conversa aunque no haya red ni clave ----------
+  const CHARLA = [
+    [/^(what('?s| is) your name|who are you|your name)\b/, () => `My name is <b>Aura</b> 💜 (también me dicen Haci). I'm your study buddy. What's your name?`, 'en-US'],
+    [/^(como te llamas|quien eres|cual es tu nombre|tu nombre)\b/, () => `Me llamo <b>Aura</b> 💜 (también me dicen Haci). Soy tu compañera de estudio en Aprende y Juega.${nombre() ? ' Y tú eres ' + esc(nombre()) + ', ¿verdad?' : ' ¿Cómo te llamas tú?'}`],
+    [/^(how are you|how('?re| are) you doing|how is it going)\b/, () => `I'm great, thank you! 😊 And you? How are you today?`, 'en-US'],
+    [/^(i('?m| am) (fine|good|great|ok|okay|happy|well))\b/, () => `That's wonderful! 🌟 Let's learn something new. Do you want to practice English or do homework?`, 'en-US'],
+    [/^(i('?m| am) (sad|tired|bored|sick))\b/, () => `Oh, I'm sorry 💜. Let's take it easy. Do you want to play a game or listen to a song?`, 'en-US'],
+    [/^(how old are you)\b/, () => `I'm a young digital friend, born in this app! 😄 How old are you?`, 'en-US'],
+    [/^(where are you from)\b/, () => `I live inside this tablet, in Colombia 🇨🇴. Where are you from?`, 'en-US'],
+    [/^(what('?s| is) your favou?rite colou?r)\b/, () => `My favorite color is <b>purple</b> 💜, like my aura! What's yours?`, 'en-US'],
+    [/^(good (morning|afternoon|evening|night))\b/, (m) => `Good ${m[2]}! ☀️ How can I help you?`, 'en-US'],
+    [/^(do you speak (spanish|english))\b/, () => `Yes! I speak English and Spanish. Sí, hablo español e inglés 😊`, 'en-US'],
+    [/^(can you help me|help me)\b/, () => `Of course! 💪 Tell me what you need: homework, English, math…`, 'en-US'],
+    [/^(i love you|you('?re| are) (the best|great|cool))\b/, () => `Aww, thank you! 💜 You are amazing too!`, 'en-US'],
+    [/^(bye|goodbye|see you|good bye)\b/, () => `Bye bye! 👋 See you soon. Keep learning!`, 'en-US'],
+    [/^(como estas|que tal|como vas|como te va)\b/, () => `¡Muy bien, gracias! 😊 ¿Y tú cómo estás hoy?`],
+    [/^(estoy (bien|feliz|contenta|contento|super))\b/, () => `¡Qué alegría! 🌟 ¿Aprendemos algo hoy? Puedo ayudarte con una tarea o practicar inglés.`],
+    [/^(estoy (triste|cansada|cansado|aburrida|aburrido|enferma|enfermo))\b/, () => `Te entiendo 💜. Vamos con calma: ¿quieres un juego, una canción o que te cuente un dato curioso?`],
+    [/^(cuantos anos tienes|que edad tienes)\b/, () => `Soy jovencita: nací dentro de esta app 😄. ¿Y tú cuántos años tienes?`],
+    [/^(que puedes hacer|que sabes hacer|en que me ayudas|para que sirves)\b/, () => `Puedo explicarte tus tareas de <b>todas las materias</b> (matemáticas, ciencias, sociales, lenguaje, inglés, programación…), practicar inglés contigo, hacer cálculos, buscar libros, abrir juegos y armar tu plan de estudio. ¡Pregúntame lo que quieras!`],
+    [/^(chao|adios|hasta luego|nos vemos|bye)\b/, () => `¡Chao! 👋 Aquí estaré cuando me necesites.`],
+  ];
+  // Lo que Aura sabe de la persona: tareas pendientes, entregas cercanas y racha (para saludarla con su información)
+  function resumenPersonal() {
+    const partes = [];
+    try {
+      if (typeof tTareas === 'function') {
+        const pend = tTareas().filter(t => t.estado !== 'lista');
+        const pronto = pend.filter(t => t.entrega && typeof tDias === 'function' && tDias(t.entrega) <= 2);
+        if (pronto.length) partes.push(`Tienes ${pronto.length === 1 ? 'una tarea que se entrega' : pronto.length + ' tareas que se entregan'} pronto: <b>${pronto.slice(0, 2).map(t => esc(t.titulo || t.materia || 'tarea')).join('</b> y <b>')}</b>.`);
+        else if (pend.length) partes.push(`Tienes ${pend.length} ${pend.length === 1 ? 'tarea pendiente' : 'tareas pendientes'} en tu agenda.`);
+      }
+    } catch (e) { }
+    try { const m = mem(); if (m.dias && m.dias.length > 1) partes.push(`Llevamos ${m.dias.length} días aprendiendo juntas 🔥.`); } catch (e) { }
+    return partes.length ? ' ' + partes.join(' ') + ' ¿Por dónde empezamos?' : ' ¿Qué hacemos hoy?';
+  }
+  function charla(q) {
+    const n = norm(q).replace(/[¿?¡!.,]/g, '').trim();
+    if (n.length > 60) return null;
+    for (const [re, f, idioma] of CHARLA) { const m = n.match(re); if (m) { const html = f(m); return {html, voz: html, idioma: idioma || 'es-CO'}; } }
+    // «me llamo X» / «my name is X»: Aura la saluda por su nombre (y si es el perfil activo, lo recuerda)
+    const mn = n.match(/^(?:me llamo|mi nombre es|soy|my name is|i am|i'm)\s+([a-zñ]{2,20})$/);
+    if (mn) {
+      const x = mn[1][0].toUpperCase() + mn[1].slice(1), en = /^(my|i)/.test(n);
+      // si hay un perfil con ese nombre (por ejemplo «Jana»), Aura lo reconoce, cambia a ese perfil y le cuenta cómo va
+      const pf = PERFIL.todos().find(p => norm(p.nombre || '').split(' ')[0] === mn[1]);
+      if (pf) {
+        const antes = PERFIL.actual(); if (!antes || antes.id !== pf.id) PERFIL.elegir(pf.id);
+        const html = `¡Hola, <b>${esc(pf.nombre)}</b>! 💜 Te reconocí.${resumenPersonal()}`;
+        return {html, voz: html, idioma: en ? 'en-US' : 'es-CO'};
+      }
+      return {html: en ? `Nice to meet you, <b>${esc(x)}</b>! 💜` : `¡Mucho gusto, <b>${esc(x)}</b>! 💜 ¿En qué te ayudo hoy?${PERFIL.todos().length ? '' : ' Si quieres que te reconozca siempre, papá te crea un perfil en ⚙️ Ajustes.'}`, idioma: en ? 'en-US' : 'es-CO'};
+    }
+    return null;
+  }
   async function responder(q) {
     const n = norm(q);
     registrar('charla', {tema: (tTemaDe(q) || '')});
     // Órdenes (buscar y descargar libros, varias tareas a la vez, habilidades…): las ejecuta Aura en modo agente
-    if (typeof AGENTE !== 'undefined') { try { const a = await AGENTE.intentar(q, AGENTE.salidaHaci()); if (a !== undefined) return a; } catch (e) { console.log('agente', e); } }
+    if (typeof AGENTE !== 'undefined') { try { const a = await conTiempo(AGENTE.intentar(q, AGENTE.salidaHaci()), AGENTE.esOrden(q) ? 40000 : 8000); if (a !== undefined) return a; } catch (e) { console.log('agente', e); } }
     if (/^(abre|abrir|ll[eé]vame|vamos a|quiero (ir|jugar|ver|abrir)|ponme|ir a)\b/.test(n)) {
       const s = buscarSeccion(q);
       if (s) { setTimeout(() => { cerrar(); go(s.id); }, 700); return {html: `¡Vamos! Te abro <b>${esc(s.e || '')} ${esc(s.t)}</b>.`}; }
     }
     if (/(plan|que (hago|estudio|aprendo)) (de )?hoy|mi plan/.test(n)) { plan(); return null; }
+    if (/(respaldo|copia de seguridad|claro ?drive|guardar todo|pasar (todo )?a otra tablet)/.test(n)) { setTimeout(() => { cerrar(); go('respaldo'); }, 600); return {html: '☁️ Te abro el respaldo: ahí guardas una copia de todo en tu Claro drive o la cargas en otra tablet.'}; }
+    if (/(ensename|enseñame|quiero aprender|aprender|clase de|como empiezo a) (a )?(programar|programacion|crear (un )?juegos?|hacer (un )?videojuegos?)/.test(n)) { setTimeout(() => { cerrar(); go('codigo'); }, 600); return {html: '🕹️ ¡Me encanta! Te abro <b>Programa y crea juegos</b>: empezamos por variables, condiciones y bucles, y luego armamos tu propio juego. Pregúntame cualquier duda mientras programas.'}; }
     if (/clase de ingles|ensename ingles|practicar ingles|quiero aprender ingles|profe de ingles/.test(n)) { setTimeout(() => { cerrar(); clase(); }, 600); return {html: 'Let’s go! 🇬🇧 Abro tu clase de inglés.'}; }
     if (/(descarga|biblioteca|libro|enciclopedia|trivia)/.test(n) && /(gratis|descarg|bibliotec|libro|leer|enciclopedia|trivia)/.test(n) && !/tarea/.test(n)) { setTimeout(() => { cerrar(); bibliotecas(); }, 600); return {html: '📚 Te muestro las bibliotecas gratuitas que puedo buscar y guardar para ti.'}; }
     if (/(no funciona|se trabo|se pego|error|fallo|no carga|no sirve|ayuda con esta|no se como)/.test(n)) return ayudaPantalla(true);
@@ -208,6 +269,7 @@ const HACI = (() => {
     // respuestas instantáneas
     if (n.length < 30 && /^(hola|holi|buenos dias|buenas( tardes| noches)?|buen dia|hey|hi|hello|que mas|como estas)\b/.test(n)) return {html: `¡Hola${nombre() ? ', ' + esc(nombre()) : ''}! 💜 ¿En qué te ayudo? Puedo explicarte una tarea, practicar inglés o abrir lo que quieras.`};
     if (n.length < 30 && /^(gracias|muchas gracias|mil gracias|thank you|thanks|te quiero|eres la mejor)\b/.test(n)) return {html: '¡Con mucho gusto! 🌟 Me encanta aprender contigo. ¿Seguimos?'};
+    const ch = charla(q); if (ch) return ch;
     const cache = cacheLeer(q);
     if (cache) return {html: cache + '<br><small class="muted">⚡ Respuesta guardada</small>', voz: cache};
     return pensar(q);
@@ -230,7 +292,11 @@ const HACI = (() => {
   // ---------- motores de IA: Groq (rápido, opcional) y Gemini ----------
   const GROQ_PREF = ['openai/gpt-oss-120b', 'qwen/qwen3.6-27b', 'openai/gpt-oss-20b'];
   const groqClave = () => String(AJ.get().groq || '');
-  const hayMotor = () => navigator.onLine !== false && (!!groqClave() || (IA.lista() && IA.enLinea()));
+  // si Groq o Gemini fallan o tardan, Aura no los vuelve a esperar durante 2 minutos (sigue con lo que sabe en la tablet)
+  let motorDormidoHasta = 0;
+  const motorDormido = () => Date.now() < motorDormidoHasta;
+  const dormirMotor = () => { motorDormidoHasta = Date.now() + 120000; };
+  const hayMotor = () => navigator.onLine !== false && !motorDormido() && (!!groqClave() || (IA.lista() && IA.enLinea()));
   async function groqModelos(forzar) {
     const c = store.get('haci_groq_mod', null);
     if (!forzar && c && c.l && c.l.length && Date.now() - c.t < 86400000) return c.l;
@@ -294,8 +360,18 @@ const HACI = (() => {
   }
   // Usa Groq si hay clave (más rápido); si falla, Gemini; si tampoco, lanza error y Haci responde sin internet
   async function llamarMotor(texto, op) {
+    // ctl.vivo = false cuando Aura ya respondió de otra forma: lo que llegue tarde no pisa la respuesta
+    const ctl = op.ctl || {vivo: true};
+    const r = await conPrimerTexto(llamarMotor0(texto, {...op, onText: t => { if (ctl.vivo && op.onText) op.onText(t); }}, ctl), op.primero || 12000, () => ctl.llego)
+      .then(x => { motorDormidoHasta = 0; return x; }, e => { if (/tiempo|fetch|network|Failed|internet|503|502|500|429/i.test(String(e && e.message))) dormirMotor(); throw e; });
+    if (!ctl.vivo) throw new Error('tarde');
+    return r;
+  }
+  // falla si en «ms» no ha llegado ni el primer pedazo de la respuesta
+  const conPrimerTexto = (pr, ms, llego) => new Promise((ok, no) => { const t = setTimeout(() => { if (!llego()) no(new Error('tiempo')); }, ms); pr.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
+  async function llamarMotor0(texto, op, ctl) {
     let ultimo = '';
-    const onText = t => { ultimo = t; if (op.onText) op.onText(t); };
+    const onText = t => { ultimo = t; ctl.llego = true; if (op.onText) op.onText(t); };
     if (groqClave() && navigator.onLine !== false) {
       try { return {t: await conTiempo(groqLlamar(texto, {...op, onText}), op.ms), motor: 'Groq'}; }
       catch (e) { if (ultimo && e.message === 'tiempo') return {t: ultimo, motor: 'Groq'}; ultimo = ''; }
@@ -312,7 +388,7 @@ const HACI = (() => {
   // 3) si algo tarda o falla, responde con lo que encontró: Haci nunca se queda colgada.
   const conTiempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
   const esCompleja = q => q.length > 70 || /(explica|analiza|compara|por que|porque|como funciona|resuelve|paso a paso|diferencia|ventajas|desventajas|causas|consecuencias|ensayo|argumenta|demuestra|calcula|planea|organiza|ayudame a)/.test(norm(q));
-  async function buscarFuentes(q, estado) {
+  async function buscarFuentes(q, estado, op = {}) {
     const fuentes = [], n = norm(q);
     const tareas = [];
     // a) fichas de materias (sin internet)
@@ -330,12 +406,12 @@ const HACI = (() => {
       const r = bibBuscarEn(w); if (r) fuentes.push({de: 'Diccionario de inglés', t: w + ' = ' + String(r.d[1]).replace(/\|/g, ', ')});
     }
     // h) bibliotecas comprimidas en el Drive de la estudiante (búsqueda en la nube, máximo 4 s)
-    if (navigator.onLine !== false && typeof TGOOGLE !== 'undefined' && TGOOGLE.lista()) {
+    if (op.red !== false && navigator.onLine !== false && typeof TGOOGLE !== 'undefined' && TGOOGLE.lista()) {
       tareas.push(conTiempo(TGOOGLE.llamar('bib_buscar', {q: q.slice(0, 200), max: 3}), 4000).then(r => {
         (r.resultados || []).slice(0, 3).forEach(x => fuentes.push({de: 'Biblioteca en Drive: ' + x.titulo, t: String(x.t).slice(0, 1200)}));
       }).catch(() => {}));
     }
-    if (navigator.onLine !== false) {
+    if (op.red !== false && navigator.onLine !== false) {
       // e) Wikipedia en español (o en inglés si la pregunta está en inglés)
       const idioma = /\b(the|what|how|why|is|are)\b/i.test(q) ? 'en' : 'es';
       tareas.push(conTiempo(traer(`https://${idioma}.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=2&srsearch=` + encodeURIComponent(q.slice(0, 120))), 6000).then(async s => {
@@ -357,19 +433,61 @@ const HACI = (() => {
     if (estado) estado.innerHTML = '<span class="muted">🔎 Buscando en las bibliotecas…</span>';
     // Si ya hay buenas fuentes locales (calculadora o ficha muy parecida), no se espera a internet más de 2,5 s
     const buenas = c || mejorFicha >= 6;
-    await conTiempo(Promise.allSettled(tareas), buenas ? 2500 : 9000).catch(() => {});
+    await conTiempo(Promise.allSettled(tareas), buenas ? 1500 : (op.red === false ? 1200 : 3500)).catch(() => {});
     return fuentes.slice();
+  }
+  // Respuesta con lo que hay en la tablet (fichas, saberes, calculadora, diccionario, «Pregúntale»): sin esperar a internet
+  async function respuestaLocal(q, fuentes) {
+    const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
+    if (calc) return {html: `🧮 <b>${esc(calc.t)}</b>`, voz: calc.t.replace(/\*/g, ' por ').replace(/\//g, ' entre ')};
+    // una ficha de materia que coincide muy bien gana (salvo que pida traducir una palabra)
+    if (!/(como se dice|traduce|traducir|que significa|significado de|how do you say)/.test(norm(q)) && typeof tBuscarFichas === 'function') {
+      const fx = (tBuscarFichas(q) || [])[0];
+      if (fx && fx.s >= 6) return {html: `${fx.m.e || '📚'} <b>${esc(fx.f[0])}</b> <small class="muted">(${esc(fx.m.n)})</small><br>${esc(fx.f[1])}`, voz: fx.f[0] + '. ' + fx.f[1]};
+    }
+    if (/(ingl|english|como se dice|significa|traduc)/.test(norm(q))) await conTiempo(BIB.cargar(), 4000).catch(() => {});
+    let r = null; try { r = OWL_CHAT(q); } catch (e) {}
+    if (r && r.html && !r.noEntiende && !/No encontré|Puedo ayudarte con/.test(r.html)) return {html: r.html, voz: r.voz || r.html};
+    const buenas = fuentes.filter(f => f.de !== 'Calculadora de Haci');
+    if (buenas.length) return {html: `Esto encontré para ti 📚:<br>${buenas.slice(0, 3).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}`, voz: buenas[0].t.slice(0, 500)};
+    return null;
+  }
+  function respuestaDeEmergencia(q) {
+    return {html: 'Ups, algo se me enredó 😅, pero aquí sigo. Pregúntame de otra forma o di «abre tareas». Puedo ayudarte con inglés, tus materias, cálculos o abrir una sección.'};
   }
   async function pensar(q) {
     const d = pintar('<span class="muted">🔎 Buscando en las bibliotecas…</span>', 'ha');
-    const fuentes = await buscarFuentes(q, d);
+    // 1) lo que sabe en la tablet: responde de una vez
+    const locales = await buscarFuentes(q, d, {red: false});
+    const local = await respuestaLocal(q, locales);
+    const fijar0 = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
+    if (local) {
+      fijar0(local.html + (hayMotor() ? '<div class="muted haciMejora" style="margin-top:6px;font-size:.85em">✨ Buscando una explicación más completa…</div>' : ''));
+      habla(local.voz);
+      if (!hayMotor()) return null;
+      // 2) con internet, la mejora llega después y reemplaza la respuesta (si tarda o falla, se queda la de la tablet)
+      mejorar(q, d, local).catch(() => {});
+      return null;
+    }
+    // 3) no hay nada en la tablet: se espera a internet (con plazo)
+    return pensarConMotor(q, d, locales);
+  }
+  async function mejorar(q, d, local) {
+    const quitarAviso = () => { const a = d.querySelector('.haciMejora'); if (a) a.remove(); };
+    try {
+      const fuentes = await buscarFuentes(q, null);
+      const html = await razonar(q, fuentes, null, {primero: 10000, total: esCompleja(q) ? 45000 : 25000});
+      if (!html) return quitarAviso();
+      d.innerHTML = html + '<br><small class="muted">✨ Respuesta ampliada</small>'; const e = chat.find(x => x.d === d); if (e) e.html = d.innerHTML;
+      const c0 = $('#haciC'); if (c0) c0.scrollTop = 1e9;
+    } catch (e) { quitarAviso(); }
+  }
+  // Groq o Gemini razonan con las fuentes; devuelve el HTML (d = burbuja donde va saliendo el texto, o null para hacerlo en silencio)
+  async function razonar(q, fuentes, d, lim) {
+    const compleja = esCompleja(q);
     const lista = fuentes.map((f, i) => `[${i + 1}] ${f.de}: ${f.t}`).join('\n');
     const pie = fuentes.length ? `<br><small class="muted">Fuentes: ${[...new Set(fuentes.map(f => f.de))].map(esc).join(' · ')}</small>` : '';
     const fijar = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
-    if (hayMotor()) {
-      const compleja = esCompleja(q);
-      d.innerHTML = `<span class="muted">🧠 ${compleja ? 'Razonando paso a paso…' : 'Pensando…'}</span>`;
-      try {
         const m = mem(), s = seccionActual();
         const contexto = `[Contexto para Haci — no lo repitas] Eres Haci, la compañera de estudio con avatar de aura de la app Aprende y Juega. Hablas cálida, cercana, alegre y paciente, como Aura: tuteas, animas y celebras los logros. Te diriges a ${nombre() || 'la estudiante'} por su nombre de vez en cuando. Estás en la pantalla «${s.t}». Secciones de la app: ${SECCIONES.map(x => x.t).join(', ')}. Eres también su profesora de inglés: si habla en inglés o pide practicar, responde en inglés sencillo, corrige con cariño y da la traducción breve. Lo que sabes de cómo aprende: ${m.resumen || 'aún poco'}. Temas frecuentes: ${temasTop(m).join(', ') || 'ninguno'}.
 ${compleja ? 'Es una tarea compleja. Razona así: 1) entiende qué se pide y divídelo en partes, 2) resuelve cada parte en orden mostrando los pasos importantes, 3) revisa que el resultado tenga sentido (comprueba cálculos, fechas y datos), 4) termina con la respuesta final clara bajo el título «Respuesta». Si faltan datos, di qué supones.' : 'Responde claro y breve.'}
@@ -378,16 +496,23 @@ FUENTES:
 ${lista || '(ninguna)'}
 
 Mensaje: ${q}`;
-        const r0 = await llamarMotor(contexto, {historial, compleja, max: compleja ? 4000 : 1500, ms: compleja ? 90000 : 45000, onText: t => { d.innerHTML = limpiarHtml(t); const c0 = $('#haciC'); if (c0) c0.scrollTop = 1e9; }});
+        const r0 = await llamarMotor(contexto, {historial, compleja, max: compleja ? 4000 : 1500, ms: lim.total, primero: lim.primero, onText: t => { if (!d) return; d.innerHTML = limpiarHtml(t); const c0 = $('#haciC'); if (c0) c0.scrollTop = 1e9; }});
         const html = limpiarHtml(r0.t);
-        fijar(html + pie);
+        if (d) fijar(html + pie);
         cacheGuardar(q, html + pie);
         historial.push({role: 'user', parts: [{text: q}]}, {role: 'model', parts: [{text: html}]}); historial = historial.slice(-16);
         const mm = mem(); mm.charlas++; guardar(mm);
         if (mm.charlas % 6 === 0) aprenderDeLaCharla();
-        habla(html.split(/Respuesta/i).pop().slice(0, 900), /\b(the|is|are|you|what|how|i)\b/i.test(q) ? 'en-US' : 'es-CO');
-        return null;
-      } catch (e) { /* sigue con la respuesta sin Gemini */ }
+        return html + (d ? '' : pie);
+  }
+  async function pensarConMotor(q, d, locales) {
+    const fuentes = hayMotor() || navigator.onLine !== false ? await buscarFuentes(q, d) : locales;
+    const lista = fuentes.map((f, i) => `[${i + 1}] ${f.de}: ${f.t}`).join('\n');
+    const pie = fuentes.length ? `<br><small class="muted">Fuentes: ${[...new Set(fuentes.map(f => f.de))].map(esc).join(' · ')}</small>` : '';
+    const fijar = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
+    if (hayMotor()) {
+      d.innerHTML = `<span class="muted">🧠 ${esCompleja(q) ? 'Razonando paso a paso…' : 'Pensando…'}</span>`;
+      try { const html = await razonar(q, fuentes, d, {primero: 12000, total: esCompleja(q) ? 90000 : 45000}); if (html) { habla(html.split(/Respuesta/i).pop().slice(0, 900), /\b(the|is|are|you|what|how|i)\b/i.test(q) ? 'en-US' : 'es-CO'); return null; } } catch (e) { /* sigue sin IA */ }
     }
     // Sin Gemini (o si tardó): calculadora, el «Pregúntale» de Aura y lo que encontró en las bibliotecas
     const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
