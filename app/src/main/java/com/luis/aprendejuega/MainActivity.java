@@ -660,6 +660,59 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Versión instalada: "versionName|versionCode" (para el agente de actualizaciones). */
+        @JavascriptInterface
+        public String versionApp() {
+            try {
+                android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long codigo = Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
+                return p.versionName + "|" + codigo;
+            } catch (Exception e) { return "?|0"; }
+        }
+
+        /** ¿Android ya permite que esta app instale actualizaciones? (Android 8 o superior lo pide una vez) */
+        @JavascriptInterface
+        public boolean puedeInstalar() {
+            return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+        }
+
+        /** Agente de actualizaciones: baja el APK de un release de GitHub (solo del repositorio de la app)
+         *  y abre el instalador de Android (la estudiante o papá confirman). Avisa en window.onActualizacion(estado, dato). */
+        @JavascriptInterface
+        public void actualizarDesde(final String url) {
+            new Thread(() -> {
+                java.net.HttpURLConnection c = null;
+                try {
+                    if (!url.startsWith("https://github.com/penarandam273/aprende-y-juega/releases/download/")) throw new Exception("Solo se aceptan versiones del repositorio de la app");
+                    avisarActualizacion("bajando", "0");
+                    String u = url; int saltos = 0;
+                    while (true) {   // GitHub redirige al almacén de archivos (https → https)
+                        c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                        c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(60000);
+                        int cod = c.getResponseCode();
+                        if (cod >= 300 && cod < 400 && saltos++ < 5) { u = c.getHeaderField("Location"); c.disconnect(); if (u == null || !u.startsWith("https://")) throw new Exception("Redirección no válida"); continue; }
+                        if (cod != 200) throw new Exception("GitHub respondió " + cod);
+                        break;
+                    }
+                    File dir = new File(getCacheDir(), "actualizacion"); dir.mkdirs();
+                    File apk = new File(dir, "AprendeJuega.apk");
+                    long total = c.getContentLength(), leidos = 0; int ultimo = -1;
+                    try (java.io.InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
+                        byte[] buf = new byte[32768]; int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n); leidos += n;
+                            int pct = total > 0 ? (int) (leidos * 100 / total) : 0;
+                            if (pct != ultimo && pct % 5 == 0) { ultimo = pct; avisarActualizacion("bajando", String.valueOf(pct)); }
+                        }
+                    }
+                    if (leidos < 100000) throw new Exception("El archivo llegó incompleto");
+                    runOnUiThread(() -> instalarApk(apk));
+                } catch (Exception e) {
+                    avisarActualizacion("error", e.getMessage() == null ? "No se pudo descargar" : e.getMessage());
+                } finally { if (c != null) c.disconnect(); }
+            }).start();
+        }
+
         /** Comparte un texto (por ejemplo un resumen) con cualquier app. */
         @JavascriptInterface
         public void shareText(String texto, String titulo) {
@@ -863,5 +916,26 @@ public class MainActivity extends Activity {
             uno.add(new String[]{text, idioma, String.valueOf(velocidad)});
             runOnUiThread(() -> hablarCola(uno));
         }
+    }
+
+    // ---------- agente de actualizaciones ----------
+    void avisarActualizacion(String estado, String dato) {
+        final String js = "window.onActualizacion && window.onActualizacion(" + JSONObject.quote(estado) + "," + JSONObject.quote(dato) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+    void instalarApk(File apk) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                avisarActualizacion("permiso", "");
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                return;
+            }
+            Uri u = FileProvider.getUriForFile(this, getPackageName() + ".archivos", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(u, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            avisarActualizacion("instalando", "");
+        } catch (Exception e) { avisarActualizacion("error", "No se pudo abrir el instalador: " + e.getMessage()); }
     }
 }

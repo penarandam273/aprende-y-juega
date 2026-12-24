@@ -265,6 +265,7 @@ const HACI = (() => {
       if (s) { setTimeout(() => { cerrar(); go(s.id); }, 700); return {html: `¡Vamos! Te abro <b>${esc(s.e || '')} ${esc(s.t)}</b>.`}; }
     }
     if (/(plan|que (hago|estudio|aprendo)) (de )?hoy|mi plan/.test(n)) { plan(); return null; }
+    if (/(actualiza(r)? (la )?app|busca(r)? actualizacion|version nueva|nueva version|hay actualizacion)/.test(n) && typeof ACTUALIZADOR !== 'undefined') { ACTUALIZADOR.revisar(true); return {html: `🔄 Estoy revisando si hay una versión nueva (tienes la ${esc(ACTUALIZADOR.instalada().nombre)}). Si la hay, te muestro las novedades para instalarla.`}; }
     if (/(respaldo|copia de seguridad|claro ?drive|guardar todo|pasar (todo )?a otra tablet)/.test(n)) { setTimeout(() => { cerrar(); go('respaldo'); }, 600); return {html: '☁️ Te abro el respaldo: ahí guardas una copia de todo en tu Claro drive o la cargas en otra tablet.'}; }
     if (/(ensename|enseñame|quiero aprender|aprender|clase de|como empiezo a) (a )?(programar|programacion|crear (un )?juegos?|hacer (un )?videojuegos?)/.test(n)) { setTimeout(() => { cerrar(); go('codigo'); }, 600); return {html: '🕹️ ¡Me encanta! Te abro <b>Programa y crea juegos</b>: empezamos por variables, condiciones y bucles, y luego armamos tu propio juego. Pregúntame cualquier duda mientras programas.'}; }
     if (/clase de ingles|ensename ingles|practicar ingles|quiero aprender ingles|profe de ingles/.test(n)) { setTimeout(() => { cerrar(); clase(); }, 600); return {html: 'Let’s go! 🇬🇧 Abro tu clase de inglés.'}; }

@@ -1,3 +1,12 @@
+# Aprende y Juega 2.12
+
+## Novedades de la versión 2.12: 🔄 agente de actualizaciones
+- La app revisa sola en GitHub si hay una versión nueva (al abrir y cada 6 horas). Si la hay, muestra las novedades y con
+  «⬇️ Actualizar ahora» la descarga y abre el instalador de Android: se toca «Instalar» y listo, sin perder el progreso.
+- La primera vez Android pide «Permitir de esta fuente» (una sola vez).
+- También se puede decir a Aura «actualiza la app», o ir a ⚙️ Ajustes de papá → 🔄 Actualizaciones → Buscar ahora.
+- Solo acepta APK del repositorio penarandam273/aprende-y-juega. Prueba: `node herramientas/pruebas/prueba-actualizador.js`.
+
 # Aprende y Juega 2.11
 
 ## Novedades de la versión 2.11
