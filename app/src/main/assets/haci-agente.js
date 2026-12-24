@@ -12,6 +12,7 @@ const AGENTE = (() => {
   const H = () => HACI._;
   const n0 = s => norm(String(s || '')).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
   const hayGroq = () => { try { return !!H().groqClave() && navigator.onLine !== false; } catch (e) { return false; } };
+  const hayAzure = () => typeof AZCEREBRO !== 'undefined' && AZCEREBRO.usable();
 
   // ---------- descargas: primero normal; si la página bloquea (CORS), la baja el teléfono ----------
   const pendientes = {};
@@ -241,8 +242,8 @@ const AGENTE = (() => {
     return {error: 'herramienta desconocida'};
   }
   async function conHerramientas(q, salida) {
-    const modelos = await H().groqModelos();
-    const modelo = modelos[0];
+    const conAzure = hayAzure();
+    const modelo = conAzure ? '' : (await H().groqModelos())[0];
     const s = H().seccionActual();
     const sistema = IA.reglas() + `
 Eres Aura en MODO AGENTE dentro de la app Aprende y Juega (para ${H().nombre() || 'la estudiante'}). Cuando te pidan HACER algo, usa las herramientas: no digas que no puedes si una herramienta lo hace.
@@ -255,10 +256,14 @@ Al final responde en español, breve y alegre, en Markdown sencillo, diciendo qu
     const messages = [{role: 'system', content: sistema}, {role: 'user', content: q}];
     const estado = {};
     for (let vuelta = 0; vuelta < 6; vuelta++) {
-      const r = await H().conTiempo(fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + H().groqClave()},
-        body: JSON.stringify({model: modelo, messages, tools: HERRAMIENTAS(), tool_choice: 'auto', temperature: 0.3, max_tokens: 1800})}), 25000);
-      if (!r.ok) throw new Error('Groq respondió ' + r.status);
-      const m = ((await r.json()).choices || [])[0].message || {};
+      let m;
+      if (conAzure) m = await AZCEREBRO.completar({messages, tools: HERRAMIENTAS(), tool_choice: 'auto', temperature: 0.3, max_tokens: 1800}, 30000);
+      else {
+        const r = await H().conTiempo(fetch('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + H().groqClave()},
+          body: JSON.stringify({model: modelo, messages, tools: HERRAMIENTAS(), tool_choice: 'auto', temperature: 0.3, max_tokens: 1800})}), 25000);
+        if (!r.ok) throw new Error('Groq respondió ' + r.status);
+        m = ((await r.json()).choices || [])[0].message || {};
+      }
       const llamadas = m.tool_calls || [];
       messages.push({role: 'assistant', content: m.content || '', ...(llamadas.length ? {tool_calls: llamadas} : {})});
       if (!llamadas.length) {
@@ -310,8 +315,8 @@ Al final responde en español, breve y alegre, en Markdown sencillo, diciendo qu
       return {html: await ayudantes(partes, salida), voz: `Listo, mis ${partes.length} ayudantes terminaron.`};
     }
     // cualquier otra orden: con Groq, Aura decide qué herramientas usar
-    if (esOrden(q) && hayGroq() && !/^(abre|abreme|llevame)\b/.test(n.replace(/^(por favor|aura|haci) /, ''))) {
-      try { return await conHerramientas(q, salida); } catch (e) { console.log('herramientas', e); }
+    if (esOrden(q) && (hayGroq() || hayAzure()) && !/^(abre|abreme|llevame)\b/.test(n.replace(/^(por favor|aura|haci) /, ''))) {
+      try { return await conHerramientas(q, salida); } catch (e) { console.log('herramientas', e); if (hayAzure() === false && hayGroq()) { /* Azure falló: Groq lo intenta */ try { return await conHerramientas(q, salida); } catch (e2) { } } }
     }
     return undefined;
   }

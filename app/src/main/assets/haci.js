@@ -301,7 +301,8 @@ const HACI = (() => {
   let motorDormidoHasta = 0;
   const motorDormido = () => Date.now() < motorDormidoHasta;
   const dormirMotor = () => { motorDormidoHasta = Date.now() + 120000; };
-  const hayMotor = () => navigator.onLine !== false && !motorDormido() && (!!groqClave() || (IA.lista() && IA.enLinea()));
+  const hayAzure = () => typeof AZCEREBRO !== 'undefined' && AZCEREBRO.usable();
+  const hayMotor = () => navigator.onLine !== false && !motorDormido() && (hayAzure() || !!groqClave() || (IA.lista() && IA.enLinea()));
   async function groqModelos(forzar) {
     const c = store.get('haci_groq_mod', null);
     if (!forzar && c && c.l && c.l.length && Date.now() - c.t < 86400000) return c.l;
@@ -367,7 +368,8 @@ const HACI = (() => {
   async function llamarMotor(texto, op) {
     // ctl.vivo = false cuando Aura ya respondió de otra forma: lo que llegue tarde no pisa la respuesta
     const ctl = op.ctl || {vivo: true};
-    const r = await conPrimerTexto(llamarMotor0(texto, {...op, onText: t => { if (ctl.vivo && op.onText) op.onText(t); }}, ctl), op.primero || 12000, () => ctl.llego)
+    // Azure responde todo de una vez (sin ir escribiendo): se le da más plazo para el primer texto
+    const r = await conPrimerTexto(llamarMotor0(texto, {...op, onText: t => { if (ctl.vivo && op.onText) op.onText(t); }}, ctl), hayAzure() ? Math.max(op.primero || 12000, 30000) : (op.primero || 12000), () => ctl.llego)
       .then(x => { motorDormidoHasta = 0; return x; }, e => { if (/tiempo|fetch|network|Failed|internet|503|502|500|429/i.test(String(e && e.message))) dormirMotor(); throw e; });
     if (!ctl.vivo) throw new Error('tarde');
     return r;
@@ -377,6 +379,11 @@ const HACI = (() => {
   async function llamarMotor0(texto, op, ctl) {
     let ultimo = '';
     const onText = t => { ultimo = t; ctl.llego = true; if (op.onText) op.onText(t); };
+    // 🧠 cerebro de Azure (mientras la cuenta esté activa); si falla o caducó, siguen Groq y Gemini
+    if (hayAzure()) {
+      try { const t = await AZCEREBRO.responder(texto, {...op, ms: Math.min(op.ms || 45000, 28000)}); onText(t); return {t, motor: 'Azure'}; }
+      catch (e) { ctl.llego = false; }
+    }
     if (groqClave() && navigator.onLine !== false) {
       try { return {t: await conTiempo(groqLlamar(texto, {...op, onText}), op.ms), motor: 'Groq'}; }
       catch (e) { if (ultimo && e.message === 'tiempo') return {t: ultimo, motor: 'Groq'}; ultimo = ''; }
@@ -445,6 +452,11 @@ const HACI = (() => {
   async function respuestaLocal(q, fuentes) {
     const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
     if (calc) return {html: `🧮 <b>${esc(calc.t)}</b>`, voz: calc.t.replace(/\*/g, ' por ').replace(/\//g, ' entre ')};
+    // 🧠 lo que Aura aprendió con Azure (u otro motor): se guarda para siempre y no necesita internet
+    if (typeof AZCEREBRO !== 'undefined' && !/(como se dice|traduce|traducir)/.test(norm(q))) {
+      const ap = await AZCEREBRO.recordar(q).catch(() => null);
+      if (ap) return {html: ap.h + '<br><small class="muted">🧠 Lo aprendí ' + (/Azure/.test(ap.de) ? 'con Azure' : 'antes') + ' · sin internet</small>', voz: limpiarVoz(ap.h).slice(0, 900), completa: true};
+    }
     // una ficha de materia que coincide muy bien gana (salvo que pida traducir una palabra)
     if (!/(como se dice|traduce|traducir|que significa|significado de|how do you say)/.test(norm(q)) && typeof tBuscarFichas === 'function') {
       const fx = (tBuscarFichas(q) || [])[0];
@@ -467,9 +479,9 @@ const HACI = (() => {
     const local = await respuestaLocal(q, locales);
     const fijar0 = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
     if (local) {
-      fijar0(local.html + (hayMotor() ? '<div class="muted haciMejora" style="margin-top:6px;font-size:.85em">✨ Buscando una explicación más completa…</div>' : ''));
+      fijar0(local.html + (hayMotor() && !local.completa ? '<div class="muted haciMejora" style="margin-top:6px;font-size:.85em">✨ Buscando una explicación más completa…</div>' : ''));
       habla(local.voz);
-      if (!hayMotor()) return null;
+      if (!hayMotor() || local.completa) return null;
       // 2) con internet, la mejora llega después y reemplaza la respuesta (si tarda o falla, se queda la de la tablet)
       mejorar(q, d, local).catch(() => {});
       return null;
@@ -505,6 +517,8 @@ Mensaje: ${q}`;
         const html = limpiarHtml(r0.t);
         if (d) fijar(html + pie);
         cacheGuardar(q, html + pie);
+        // lo que responde el cerebro de Azure queda aprendido para siempre (sirve cuando la cuenta caduque)
+        if (r0.motor === 'Azure' && typeof AZCEREBRO !== 'undefined') AZCEREBRO.aprender(q, html + pie);
         historial.push({role: 'user', parts: [{text: q}]}, {role: 'model', parts: [{text: html}]}); historial = historial.slice(-16);
         const mm = mem(); mm.charlas++; guardar(mm);
         if (mm.charlas % 6 === 0) aprenderDeLaCharla();
@@ -526,7 +540,7 @@ Mensaje: ${q}`;
     let r = null; try { r = OWL_CHAT(q); } catch (e) {}
     if (r && r.html && !r.noEntiende && !/No encontré|Puedo ayudarte con/.test(r.html)) { fijar(r.html); habla(r.voz || r.html); return null; }
     if (fuentes.length) {
-      fijar(`Esto encontré para ti 📚:<br>${fuentes.slice(0, 4).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}${hayMotor() ? '' : '<br><br><small class="muted">Con la clave de Gemini o de Groq puedo razonarlo contigo paso a paso.</small>'}`);
+      fijar(`Esto encontré para ti 📚:<br>${fuentes.slice(0, 4).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}${hayMotor() ? '' : '<br><br><small class="muted">Con la clave de Gemini, de Groq o el cerebro de Azure puedo razonarlo contigo paso a paso.</small>'}`);
       habla(fuentes[0].t.slice(0, 500));
       return null;
     }

@@ -48,7 +48,7 @@ const AZURE = (() => {
 
   // ---------- audios guardados en la tablet (IndexedDB) ----------
   let bdP = null;
-  const bd = () => bdP || (bdP = new Promise((ok, no) => { const r = indexedDB.open('aj_azure', 1); r.onupgradeneeded = () => r.result.createObjectStore('voz', {keyPath: 'k'}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const bd = () => bdP || (bdP = new Promise((ok, no) => { const r = indexedDB.open('aj_azure', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('voz')) r.result.createObjectStore('voz', {keyPath: 'k'}); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   const clave = (texto, idioma) => (idioma.startsWith('en') ? 'en' : 'es') + '|' + String(texto).trim().toLowerCase().replace(/\s+/g, ' ');
   async function leerAudio(k) { try { const d = await bd(); return await new Promise(ok => { const r = d.transaction('voz').objectStore('voz').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { return null; } }
   async function guardarAudio(k, b64) {
@@ -175,6 +175,7 @@ const AZURE = (() => {
       <label style="margin-top:6px;display:block">Clave</label><input id="azCla" type="password" autocomplete="off" placeholder="${c.clave ? '✅ Clave guardada (pega otra para cambiarla)' : 'Pega aquí la Clave 1'}">
       <label class="row" style="flex-wrap:nowrap;gap:8px;margin-top:8px"><input type="checkbox" id="azVoz" style="width:auto" ${c.voz !== false ? 'checked' : ''}><span>Aura habla con la voz de Azure</span></label>
       <div class="row" style="margin-top:10px;gap:6px"><button id="azOk">💾 Guardar y probar</button><button class="sec" id="azBaj">📥 Guardar voces para sin internet</button><button class="sec" id="azQuitar">Desconectar</button><button class="sec" data-cerrar>Cerrar</button></div>
+      <button class="sec" style="width:100%;margin-top:8px" id="azCer">🧠 Cerebro de Azure: Aura piensa con Azure OpenAI${typeof AZCEREBRO !== 'undefined' && AZCEREBRO.lista() ? ' ✅' : ''}</button>
       <p id="azMsg" class="muted" style="margin-top:8px;word-break:break-word">${esc(e.fallo || (e.ultimoOk ? 'Última vez que funcionó: ' + new Date(e.ultimoOk).toLocaleString('es-CO') : (lista() ? 'Guardado. Toca «Guardar y probar».' : 'Sin conectar: la app funciona igual con la voz de Android.')))}</p>
       <p id="azCache" class="muted"></p>`, mm => {
       const msg = t => { $('#azMsg').innerHTML = t; };
@@ -198,6 +199,7 @@ const AZURE = (() => {
         msg(`✅ Listo: ${n} audios nuevos guardados en la tablet. Funcionan sin internet y aunque Azure caduque.`);
         contar().then(c2 => { const el = $('#azCache'); if (el) el.textContent = `🎧 Audios de Azure guardados en la tablet: ${c2}`; });
       };
+      $('#azCer').onclick = () => { cerrarModal(); if (typeof AZCEREBRO !== 'undefined') AZCEREBRO.ajustes(); };
       $('#azQuitar').onclick = () => { const v = AJ.get(); v.azure = {region: '', clave: '', voz: true}; AJ.set(v); msg('Azure desconectado. Los audios guardados se siguen usando.'); };
     });
   }
@@ -210,7 +212,7 @@ const AZURE = (() => {
     return {es: [...new Set(es)], en: [...new Set(en)]};
   }
 
-  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota};
+  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota, pedir};
 })();
 
 // La voz de la app también se detiene con el botón de silencio

@@ -628,7 +628,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "No se pudo: " + e.getMessage(); }
         }
 
-        /** Llamada a Azure (voz y pronunciación) hecha desde Android: sin bloqueos CORS del WebView.
+        /** Llamada a Azure (voz, pronunciación y cerebro de Azure OpenAI) hecha desde Android: sin bloqueos CORS del WebView.
          *  Responde en window.onAzure(id, estado, base64). headersJson = {"Nombre":"valor"}. Plazo: 20 s. */
         @JavascriptInterface
         public void azurePedir(final String id, final String url, final String headersJson, final String bodyB64) {
@@ -636,9 +636,10 @@ public class MainActivity extends Activity {
                 int codigo = 0; String b64 = "";
                 java.net.HttpURLConnection c = null;
                 try {
-                    if (!url.startsWith("https://") || !url.contains(".microsoft.com/")) throw new Exception("solo Azure");
+                    String host = new java.net.URL(url).getHost().toLowerCase();
+                    if (!url.startsWith("https://") || !(host.endsWith(".microsoft.com") || host.endsWith(".openai.azure.com") || host.endsWith(".cognitiveservices.azure.com") || host.endsWith(".services.ai.azure.com") || host.endsWith(".inference.ai.azure.com") || host.endsWith(".models.ai.azure.com"))) throw new Exception("solo Azure");
                     c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    c.setConnectTimeout(8000); c.setReadTimeout(20000);
+                    c.setConnectTimeout(8000); c.setReadTimeout(60000);
                     c.setRequestMethod("POST"); c.setDoOutput(true);
                     JSONObject h = new JSONObject(headersJson);
                     java.util.Iterator<String> it = h.keys();

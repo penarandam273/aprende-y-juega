@@ -69,7 +69,8 @@ const RESPALDO = (() => {
     }
     const haci = await leerBD('haci', 'items'), estudio = await aTexto(await leerBD('aj_estudio', 'p'));
     const voces = await leerBD('aj_azure', 'voz');   // los audios de Azure viajan en el respaldo: sirven aunque Azure caduque
-    return {app: 'Aprende y Juega', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), local, bd: {haci, estudio, voces}};
+    const mente = await leerBD('aj_mente', 'r');     // y también lo que Aura aprendió con el cerebro de Azure
+    return {app: 'Aprende y Juega', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), local, bd: {haci, estudio, voces, mente}};
   }
 
   async function empacar(obj) {
@@ -122,7 +123,8 @@ const RESPALDO = (() => {
     const nb = await escribirBD('haci', 'items', (r.bd && r.bd.haci) || [], 'id');
     const ne = await escribirBD('aj_estudio', 'p', await deTexto((r.bd && r.bd.estudio) || []));
     const nv = await escribirBD('aj_azure', 'voz', (r.bd && r.bd.voces) || [], 'k');
-    return `Respaldo del ${new Date(r.fecha).toLocaleDateString('es-CO')} cargado: ${n} datos, ${nb} libros y bibliotecas, ${ne} dibujos y ${nv} audios de Azure. La app se reinicia…`;
+    const nm = await escribirBD('aj_mente', 'r', (r.bd && r.bd.mente) || [], 'k');
+    return `Respaldo del ${new Date(r.fecha).toLocaleDateString('es-CO')} cargado: ${n} datos, ${nb} libros y bibliotecas, ${ne} dibujos y ${nv} audios de Azure y ${nm} respuestas aprendidas. La app se reinicia…`;
   }
 
   // ---------- pantalla ☁️ Respaldo ----------

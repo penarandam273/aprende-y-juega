@@ -77,7 +77,7 @@ function ajustesPapa() {
         <input id="pfEmo" placeholder="😀" maxlength="2" style="width:64px"><button id="pfAdd" class="sm">+ Agregar</button></div>
       <h3 style="margin-top:14px">📱 Tablet: voz y rapidez</h3>
       <label class="row" style="flex-wrap:nowrap;gap:8px"><input type="checkbox" id="ajLiv" style="width:auto" ${window.MODO_LIVIANO ? 'checked' : ''}><span>Modo liviano (sin animaciones ni sombras: la app va más rápida en tablets sencillas)</span></label>
-      <div class="row" style="margin-top:6px;gap:6px"><button class="sec sm" id="ajVoz">🔊 Revisar la voz de Aura</button><button class="sec sm" id="ajAzure">🔷 Azure: voz natural y pronunciación (opcional)</button></div>
+      <div class="row" style="margin-top:6px;gap:6px"><button class="sec sm" id="ajVoz">🔊 Revisar la voz de Aura</button><button class="sec sm" id="ajAzure">🔷 Azure: voz, pronunciación y cerebro (opcional)</button></div>
       <h3 style="margin-top:14px">PIN de papá</h3>
       <input id="ajPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="${a.pin ? 'PIN guardado (escribe otro para cambiarlo)' : 'Crea un PIN de 4 a 8 números'}">
       <div class="row" style="margin-top:12px"><button id="ajOk">💾 Guardar</button><button class="sec" id="ajProbar">🧪 Probar Aura</button><button class="sec" data-cerrar>Cerrar</button></div>

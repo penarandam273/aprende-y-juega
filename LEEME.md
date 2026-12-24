@@ -1,3 +1,16 @@
+# Aprende y Juega 2.10
+
+## Novedades de la versión 2.10: 🧠 cerebro de Azure (opcional, mientras dure la cuenta del SENA)
+- Aura puede pensar con un modelo de **Azure OpenAI / Azure AI Foundry** (por ejemplo gpt-4o-mini). Orden de los
+  motores: Azure → Groq → Gemini → lo que sabe la tablet. El agente con herramientas también funciona con Azure.
+- **Nada depende de Azure:** cada respuesta del cerebro queda aprendida para siempre en la tablet (IndexedDB
+  `aj_mente`, hasta 3000) y se usa sin internet. «📚 Aprender temas para sin internet» le pide a Azure una explicación,
+  un ejemplo y preguntas de práctica de cada tema de las materias.
+- Si Azure responde que la clave no sirve (caducó), deja de llamarlo 24 horas y lo avisa; sigue con los otros motores.
+- Lo aprendido viaja en el respaldo de Claro drive; la clave no.
+- Se conecta en ⚙️ Ajustes de papá → 🔷 Azure → 🧠 Cerebro: punto de conexión, nombre de la implementación y clave.
+- Prueba: `node herramientas/pruebas/prueba-cerebro.js` (Azure simulado).
+
 # Aprende y Juega 2.9
 
 ## Novedades de la versión 2.9: 🔷 Azure opcional (nada depende de Azure)
