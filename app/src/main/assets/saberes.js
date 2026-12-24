@@ -25,18 +25,22 @@ R.saberes = function () {
       <div id="sbR"></div>
     </div>
     <div class="card"><b>💡 Dato del día</b> ${sbVoz(dato[0])}<p style="margin:6px 0 0">${esc(dato[0])}</p><small class="muted">${esc(dato[1])}</small></div>
-    <div class="card"><b>📖 Palabra del día: ${esc(pal[0])}</b> ${sbVoz(pal[0] + ': ' + pal[1])}<p style="margin:6px 0 0">${esc(pal[1])}</p><small class="muted">${esc(pal[2])}</small></div>
+    <div class="card" id="sbPal"><b>📖 Palabra del día: ${esc(pal[0])}</b> ${sbVoz(pal[0] + ': ' + pal[1])}<p style="margin:6px 0 0">${esc(pal[1])}</p><small class="muted">${esc(pal[2])}</small></div>
     <div class="grid">
-      <button class="tile" onclick="sbLexico()"><span class="em" style="background:#DCEFFF">📖</span>Léxico<small>${SAB_LEXICO.length} palabras</small></button>
+      <button class="tile" onclick="sbLexico()"><span class="em" style="background:#DCEFFF">📖</span>Léxico<small>${(typeof LEXICO !== 'undefined' ? LEXICO.TOTAL : SAB_LEXICO.length).toLocaleString('es-CO')} palabras</small></button>
       <button class="tile" onclick="sbRefranes()"><span class="em" style="background:#FFF1CC">🗣️</span>Refranes<small>${SAB_REFRANES.length} dichos</small></button>
+      <button class="tile" onclick="sbPensadores()"><span class="em" style="background:#F3E5F5">🏛️</span>Pensadores<small>${typeof SAB_PENSADORES !== 'undefined' ? SAB_PENSADORES.length : 0} frases de filósofos</small></button>
       <button class="tile" onclick="sbHistoria()"><span class="em" style="background:#FFE3D8">🏛️</span>Línea de tiempo<small>${SAB_HISTORIA.length} hechos</small></button>
       <button class="tile" onclick="sbCuriosos()"><span class="em" style="background:#DDF5E8">🌍</span>Datos curiosos<small>${SAB_CURIOSOS.length} datos</small></button>
       <button class="tile" onclick="sbGimnasio()"><span class="em" style="background:#FFDDEE">🏋️</span>Gimnasio mental<small>Acertijos y retos</small></button>
       <button class="tile" onclick="sbGuias()"><span class="em" style="background:#E9E1FF">🧭</span>Guías<small>Office, Google, Android, arte…</small></button>
     </div>`;
-  const buscar = () => {
+  if (typeof LEXICO !== 'undefined') LEXICO.delDia().then(x => { const c = $('#sbPal'); if (c && x) c.innerHTML = `<b>📖 Palabra del día: ${esc(x.palabra)}</b> <small class="muted">${esc(x.cat)}</small> ${sbVoz(x.palabra + ': ' + x.def)}<p style="margin:6px 0 0">${esc(x.def)}</p>${x.sin ? `<small class="muted">🔁 ${esc(x.sin)}</small>` : ''}`; });
+  const buscar = async () => {
     const q = $('#sbQ').value.trim(), r = q ? SABERES_BUSCAR(q, 8) : [];
-    $('#sbR').innerHTML = !q ? '' : r.length ? r.map(x => `<div class="owlm" style="background:#fff;border:2px solid #E0FAFF;margin-top:8px"><small class="muted">${esc(x.de)}</small> ${sbVoz(x.t)}<br>${esc(x.t)}</div>`).join('') : '<p class="muted">No encontré nada. Prueba con otras palabras.</p>';
+    const w = typeof LEXICO !== 'undefined' && q ? (LEXICO.palabraPedida(q) || (/^[a-záéíóúüñ]+$/i.test(q) ? q : null)) : null;
+    const d = w ? await LEXICO.buscar(w) : null;
+    $('#sbR').innerHTML = !q ? '' : (d ? `<div class="owlm" style="background:#fff;border:2px solid #DCEFFF;margin-top:8px">${LEXICO.html(d)} ${sbVoz(d.palabra + ': ' + d.def)}</div>` : '') + (r.length ? r.map(x => `<div class="owlm" style="background:#fff;border:2px solid #E0FAFF;margin-top:8px"><small class="muted">${esc(x.de)}</small> ${sbVoz(x.t)}<br>${esc(x.t)}</div>`).join('') : (d ? '' : '<p class="muted">No encontré nada. Prueba con otras palabras.</p>'));
   };
   $('#sbB').onclick = buscar; $('#sbQ').onkeydown = e => { if (e.key === 'Enter') buscar(); };
 };
@@ -44,24 +48,55 @@ R.saberes = function () {
 // ---------- léxico ----------
 function sbLexico() {
   sbLimpiar();
-  const pal = SAB_LEXICO[(sbDia() * 7) % SAB_LEXICO.length];
-  view.innerHTML = sbCab('📖 Léxico') + `<div class="card"><b>Palabra del día: ${esc(pal[0])}</b> ${sbVoz(pal[0] + ': ' + pal[1] + '. ' + pal[2])}<p style="margin:6px 0">${esc(pal[1])}</p><small class="muted">${esc(pal[2])}</small>
-    <button style="width:100%;margin-top:10px" onclick="sbLexQuiz()">❓ Quiz: ¿qué significa?</button></div>
-    <div class="card"><input id="lxQ" placeholder="Busca una palabra o un significado"><div id="lxL" style="margin-top:8px"></div></div>`;
+  const grande = typeof LEXICO !== 'undefined';
+  view.innerHTML = sbCab('📖 Léxico') + (grande ? `<div class="card" style="background:linear-gradient(135deg,#DCEFFF,#fff)"><b>🔎 Diccionario: ${LEXICO.TOTAL.toLocaleString('es-CO')} palabras</b>
+      <div class="muted" style="font-size:.9em">Escribe una palabra (también plurales y verbos conjugados: «fuimos», «corrió»).</div>
+      <input id="dxQ" placeholder="Ej.: efímero, resiliencia, ubicuo" autocomplete="off" style="margin-top:6px">
+      <label class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><input type="checkbox" id="dxSig" style="width:auto"><small>Buscar también dentro de los significados (más lento)</small></label>
+      <div id="dxR" style="margin-top:8px"></div>
+      <small class="muted">Definiciones: Wikcionario en español (CC BY-SA 4.0), limpiadas por reader.dict.</small></div>
+    <div class="card"><b>❓ Quiz: ¿qué significa?</b><div class="row" style="gap:6px;margin-top:8px"><button onclick="sbLexQuiz(1)">🟢 Fácil</button><button onclick="sbLexQuiz(2)">🟡 Medio</button><button onclick="sbLexQuiz(3)">🔴 Difícil</button><button class="sec" onclick="sbLexQuiz()">🎒 Del colegio</button></div></div>` : '') +
+    `<div class="card"><b>🎒 Palabras para el colegio (${SAB_LEXICO.length}, con ejemplo)</b><input id="lxQ" placeholder="Busca una palabra o un significado" style="margin-top:6px"><div id="lxL" style="margin-top:8px"></div>${grande ? '' : '<button style="width:100%;margin-top:10px" onclick="sbLexQuiz()">❓ Quiz: ¿qué significa?</button>'}</div>`;
   const pinta = () => {
     const q = norm($('#lxQ').value.trim());
     const l = SAB_LEXICO.filter(x => !q || norm(x[0]).includes(q) || norm(x[1]).includes(q));
-    $('#lxL').innerHTML = l.slice(0, 60).map(x => `<details style="margin:4px 0"><summary><b>${esc(x[0])}</b></summary><p style="margin:4px 0">${esc(x[1])} ${sbVoz(x[0] + ': ' + x[1])}</p><small class="muted">${esc(x[2])}</small></details>`).join('') + (l.length > 60 ? `<p class="muted">… y ${l.length - 60} más. Escribe para filtrar.</p>` : '') + (l.length ? '' : '<p class="muted">No está en la lista.</p>');
+    $('#lxL').innerHTML = l.slice(0, 40).map(x => `<details style="margin:4px 0"><summary><b>${esc(x[0])}</b></summary><p style="margin:4px 0">${esc(x[1])} ${sbVoz(x[0] + ': ' + x[1])}</p><small class="muted">${esc(x[2])}</small></details>`).join('') + (l.length > 40 ? `<p class="muted">… y ${l.length - 40} más. Escribe para filtrar.</p>` : '') + (l.length ? '' : '<p class="muted">No está en esta lista: búscala en el diccionario de arriba.</p>');
   };
   $('#lxQ').oninput = pinta; pinta();
+  if (!grande) return;
+  let reloj = 0, vez = 0;
+  const tarjeta = x => `<div class="owlm" style="background:#fff;border:2px solid #DCEFFF;margin:6px 0">${LEXICO.html(x)} ${sbVoz(x.palabra + ': ' + x.def)}</div>`;
+  const dx = async () => {
+    const q = $('#dxQ').value.trim().toLowerCase(), yo = ++vez, R = $('#dxR');
+    if (!q) { R.innerHTML = ''; return; }
+    R.innerHTML = '<small class="muted">⏳ Buscando…</small>';
+    if ($('#dxSig').checked && q.length >= 3) {
+      const l = await LEXICO.enSignificados(q, 30, (i, n) => { if (yo === vez) R.innerHTML = `<small class="muted">⏳ Abriendo el diccionario… ${i} de ${n}</small>`; });
+      if (yo !== vez) return;
+      R.innerHTML = l.length ? `<small class="muted">${l.length} palabras tienen «${esc(q)}» en su significado:</small>` + l.map(tarjeta).join('') : '<p class="muted">Ningún significado tiene esas letras.</p>';
+      return;
+    }
+    const [exacta, lista] = await Promise.all([LEXICO.buscar(q), LEXICO.empiezan(q, 25)]);
+    if (yo !== vez) return;
+    const otras = lista.filter(x => !exacta || x.palabra !== exacta.palabra);
+    R.innerHTML = (exacta ? tarjeta(exacta) : '') + (otras.length ? `<div class="row" style="gap:4px;margin-top:6px">${otras.map(x => `<button class="sec sm" data-dx="${esc(x.palabra)}">${esc(x.palabra)}</button>`).join('')}</div>` : '') + (!exacta && !otras.length ? '<p class="muted">No encontré esa palabra. Revisa cómo se escribe.</p>' : '');
+    R.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { $('#dxQ').value = b.dataset.dx; dx(); });
+  };
+  $('#dxQ').oninput = () => { clearTimeout(reloj); reloj = setTimeout(dx, 250); };
+  $('#dxSig').onchange = dx;
 }
-function sbLexQuiz() {
+async function sbLexQuiz(nivel) {
   sbLimpiar();
-  const ps = sbMezcla(SAB_LEXICO).slice(0, 10);
+  let ps, todos = SAB_LEXICO;
+  if (nivel && typeof LEXICO !== 'undefined') {
+    view.innerHTML = sbCab('❓ Quiz de léxico', 'sbLexico()') + '<div class="card muted">⏳ Preparando palabras…</div>';
+    const l = (await LEXICO.azar(40, nivel)).map(x => [x.palabra, x.def, x.sin ? 'Sinónimos: ' + x.sin : (x.def2 || '')]);
+    todos = l; ps = l.slice(0, 10);
+  } else ps = sbMezcla(SAB_LEXICO).slice(0, 10);
   let i = 0, bien = 0;
   const ronda = () => {
-    if (i >= ps.length) { view.innerHTML = sbCab('❓ Quiz de léxico', 'sbLexico()') + `<div class="card" style="text-align:center"><div style="font-size:42px">${bien >= 8 ? '🏆' : bien >= 5 ? '👏' : '💪'}</div><b>${bien} de ${ps.length}</b><br><button style="margin-top:10px" onclick="sbLexQuiz()">Otra vez</button></div>`; return; }
-    const p = ps[i], ops = sbMezcla([p, ...sbMezcla(SAB_LEXICO.filter(x => x !== p)).slice(0, 3)]);
+    if (i >= ps.length) { view.innerHTML = sbCab('❓ Quiz de léxico', 'sbLexico()') + `<div class="card" style="text-align:center"><div style="font-size:42px">${bien >= 8 ? '🏆' : bien >= 5 ? '👏' : '💪'}</div><b>${bien} de ${ps.length}</b><br><button style="margin-top:10px" onclick="sbLexQuiz(${nivel || ''})">Otra vez</button>${nivel && nivel < 3 && bien >= 8 ? `<button style="margin-top:10px" onclick="sbLexQuiz(${nivel + 1})">⬆️ Subir de nivel</button>` : ''}</div>`; return; }
+    const p = ps[i], ops = sbMezcla([p, ...sbMezcla(todos.filter(x => x !== p)).slice(0, 3)]);
     view.innerHTML = sbCab('❓ Quiz de léxico', 'sbLexico()') + `<div class="card"><small class="muted">${i + 1} de ${ps.length} · ✅ ${bien}</small><h3>¿Qué significa «${esc(p[0])}»?</h3>
       <div class="opts">${ops.map((o, k) => `<button class="sec" data-k="${k}" style="text-align:left">${esc(o[1])}</button>`).join('')}</div><div id="lqM" class="muted" style="margin-top:8px"></div></div>`;
     view.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
@@ -69,9 +104,43 @@ function sbLexQuiz() {
       const si = ops[+b.dataset.k] === p; if (si) bien++;
       b.style.background = si ? '#C9F2DA' : '#FFD6D6';
       view.querySelectorAll('[data-k]')[ops.indexOf(p)].style.background = '#C9F2DA';
-      $('#lqM').innerHTML = (si ? '✅ ¡Bien! ' : '❌ ') + 'Ejemplo: ' + esc(p[2]);
+      $('#lqM').innerHTML = (si ? '✅ ¡Bien! ' : '❌ ') + (p[2] ? (nivel ? '' : 'Ejemplo: ') + esc(p[2]) : '');
       sbRegistra(si, 'léxico', p[0]);
       setTimeout(() => { delete view.dataset.hecho; i++; ronda(); }, 1600);
+    });
+  };
+  ronda();
+}
+
+// ---------- pensadores y filósofos ----------
+const sbAutor = a => String(a).replace(/\s*\(.*?\)\s*/g, ' ').replace(/,.*$/, '').trim();
+function sbPensadores() {
+  sbLimpiar();
+  const L = SAB_PENSADORES, hoy = L[(sbDia() * 11) % L.length];
+  const tarjeta = x => `<div class="owlm" style="background:#fff;border:2px solid #F3E5F5;margin:6px 0"><b>«${esc(x[0])}»</b> ${sbVoz(x[0] + '. ' + sbAutor(x[1]))}<br><small>— ${esc(x[1])} · <span class="muted">${esc(x[2])}</span></small><br><small class="muted">💭 ${esc(x[3])}</small></div>`;
+  view.innerHTML = sbCab('🏛️ Pensadores y filósofos') + `<div class="card" style="background:linear-gradient(135deg,#F3E5F5,#fff)"><b>💬 Frase del día</b>${tarjeta(hoy)}</div>
+    <div class="card"><button style="width:100%" onclick="sbPensQuiz()">🎯 ¿Quién lo dijo?</button></div>
+    <div class="card"><input id="pnQ" placeholder="Busca una idea o un autor (ej.: tiempo, Séneca, aprender)"><div id="pnL" style="margin-top:8px"></div>
+    <small class="muted">«(atribuida)»: la tradición se la asigna, pero no hay una fuente segura de que la dijera así. Las citas antiguas van en traducción libre.</small></div>`;
+  const pinta = () => { const q = norm($('#pnQ').value.trim()); const l = L.filter(x => !q || norm(x.join(' ')).includes(q)); $('#pnL').innerHTML = l.slice(0, 50).map(tarjeta).join('') || '<p class="muted">No encontré frases con eso.</p>'; };
+  $('#pnQ').oninput = pinta; pinta();
+}
+function sbPensQuiz() {
+  sbLimpiar();
+  const lista = sbMezcla(SAB_PENSADORES).slice(0, 8), autores = [...new Set(SAB_PENSADORES.map(x => sbAutor(x[1])))];
+  let i = 0, bien = 0;
+  const ronda = () => {
+    if (i >= lista.length) { view.innerHTML = sbCab('🎯 ¿Quién lo dijo?', 'sbPensadores()') + `<div class="card" style="text-align:center"><b>${bien} de ${lista.length}</b> ${bien >= 6 ? '🏆' : '👏'}<br><button style="margin-top:10px" onclick="sbPensQuiz()">Otra vez</button></div>`; return; }
+    const x = lista[i], a = sbAutor(x[1]), ops = sbMezcla([a, ...sbMezcla(autores.filter(y => y !== a)).slice(0, 3)]);
+    view.innerHTML = sbCab('🎯 ¿Quién lo dijo?', 'sbPensadores()') + `<div class="card"><small class="muted">${i + 1} de ${lista.length} · ✅ ${bien}</small><h3>«${esc(x[0])}»</h3>
+      <div class="opts">${ops.map((o, k) => `<button class="sec" data-k="${k}" style="text-align:left">${esc(o)}</button>`).join('')}</div><div id="pqM" class="muted" style="margin-top:8px"></div></div>`;
+    view.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      if (view.dataset.hecho) return; view.dataset.hecho = 1;
+      const si = ops[+b.dataset.k] === a; if (si) bien++;
+      b.style.background = si ? '#C9F2DA' : '#FFD6D6'; view.querySelectorAll('[data-k]')[ops.indexOf(a)].style.background = '#C9F2DA';
+      $('#pqM').innerHTML = (si ? '✅ ¡Bien! ' : '❌ ') + `${esc(x[1])} · ${esc(x[2])}<br>💭 ${esc(x[3])}`;
+      sbRegistra(si, 'pensadores', a);
+      setTimeout(() => { delete view.dataset.hecho; i++; ronda(); }, 2600);
     });
   };
   ronda();

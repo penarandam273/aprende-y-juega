@@ -78,5 +78,5 @@ jobs:
         run: |
           awk 'NR>1 && /^# /{exit} NR>1' LEEME.md | head -c 4000 > notas.md
           echo "" >> notas.md; echo "Se instala encima de la versión anterior sin perder el progreso." >> notas.md
-          gh release create "v2.12.$VERSION_CODE" AprendeJuega.apk --title "Aprende y Juega 2.12.$VERSION_CODE" \
+          gh release create "v2.13.$VERSION_CODE" AprendeJuega.apk --title "Aprende y Juega 2.13.$VERSION_CODE" \
             --notes-file notas.md --latest

@@ -7,7 +7,9 @@
 'use strict';
 
 const AZURE = (() => {
-  const VOCES = {es: 'es-CO-SalomeNeural', en: 'en-US-JennyNeural'};
+  const VOCES = {es: 'es-CO-SalomeNeural', en: 'en-US-JennyNeural', fr: 'fr-FR-DeniseNeural', pt: 'pt-BR-FranciscaNeural', it: 'it-IT-ElsaNeural', de: 'de-DE-KatjaNeural'};
+  const LOCALES = {es: 'es-CO', en: 'en-US', fr: 'fr-FR', pt: 'pt-BR', it: 'it-IT', de: 'de-DE'};
+  const lengua = idioma => { const l = String(idioma || 'es').slice(0, 2).toLowerCase(); return VOCES[l] ? l : 'es'; };
   const MAX_CACHE = 4000, MAX_TEXTO = 700;
   const cfg = () => (typeof AJ !== 'undefined' && AJ.get().azure) || {region: '', clave: '', voz: true};
   const lista = () => { const c = cfg(); return !!(c.region && c.clave); };
@@ -49,7 +51,7 @@ const AZURE = (() => {
   // ---------- audios guardados en la tablet (IndexedDB) ----------
   let bdP = null;
   const bd = () => bdP || (bdP = new Promise((ok, no) => { const r = indexedDB.open('aj_azure', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('voz')) r.result.createObjectStore('voz', {keyPath: 'k'}); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
-  const clave = (texto, idioma) => (idioma.startsWith('en') ? 'en' : 'es') + '|' + String(texto).trim().toLowerCase().replace(/\s+/g, ' ');
+  const clave = (texto, idioma) => lengua(idioma) + '|' + String(texto).trim().toLowerCase().replace(/\s+/g, ' ');
   async function leerAudio(k) { try { const d = await bd(); return await new Promise(ok => { const r = d.transaction('voz').objectStore('voz').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { return null; } }
   async function guardarAudio(k, b64) {
     try {
@@ -68,8 +70,8 @@ const AZURE = (() => {
 
   // ---------- voz ----------
   async function sintetizar(texto, idioma) {
-    const c = cfg(), en = idioma.startsWith('en'), voz = VOCES[en ? 'en' : 'es'];
-    const ssml = `<speak version='1.0' xml:lang='${en ? 'en-US' : 'es-CO'}'><voice name='${voz}'>${xml(texto)}</voice></speak>`;
+    const c = cfg(), L = lengua(idioma), voz = VOCES[L], en = L === 'en';
+    const ssml = `<speak version='1.0' xml:lang='${LOCALES[L]}'><voice name='${voz}'>${xml(texto)}</voice></speak>`;
     const r = await pedir(`https://${c.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       'Ocp-Apim-Subscription-Key': c.clave, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'AprendeYJuega'}, ssml, 8000);
     if (!revisar(r.codigo) || !r.bytes.length) return null;
@@ -146,10 +148,10 @@ const AZURE = (() => {
     new Int16Array(buf, 44).set(pcm);
     return new Uint8Array(buf);
   }
-  async function calificar(referencia, wav) {
+  async function calificar(referencia, wav, idioma = 'en-US') {
     const c = cfg();
     const pa = btoa(unescape(encodeURIComponent(JSON.stringify({ReferenceText: referencia, GradingSystem: 'HundredMark', Granularity: 'Word', Dimension: 'Comprehensive', EnableMiscue: true}))));
-    const r = await pedir(`https://${c.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed`, {
+    const r = await pedir(`https://${c.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${LOCALES[lengua(idioma)]}&format=detailed`, {
       'Ocp-Apim-Subscription-Key': c.clave, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', 'Accept': 'application/json', 'Pronunciation-Assessment': pa}, wav, 15000);
     if (!revisar(r.codigo)) throw new Error(estado().fallo || 'Azure no respondió');
     const j = JSON.parse(new TextDecoder().decode(r.bytes) || '{}');
@@ -166,14 +168,14 @@ const AZURE = (() => {
       ${r.palabras.length ? `<div style="margin-top:6px">${r.palabras.map(w => `<span style="display:inline-block;margin:2px 4px;padding:2px 6px;border-radius:8px;background:${color(w.nota)}22;color:${color(w.nota)};font-weight:700">${esc(w.w)} ${w.nota}${w.error === 'Omission' ? ' (faltó)' : ''}</span>`).join('')}</div>` : ''}
       <div class="muted" style="margin-top:4px">${r.total >= 85 ? '🌟 ¡Excelente pronunciación!' : r.total >= 65 ? '👍 ¡Muy bien! Escucha y repite las palabras en naranja.' : '🔁 Escúchala otra vez y repite despacio.'}</div></div>`;
   }
-  async function evaluar(referencia, cont) {
+  async function evaluar(referencia, cont, idioma = 'en-US') {
     const m = t => { if (cont) cont.innerHTML = t; };
     if (!usable()) throw new Error(lista() ? (estado().fallo || 'Azure no está disponible ahora') : 'Primero conecta Azure en ⚙️ Ajustes de papá');
     m('🔴 Grabando… di: <b>' + esc(referencia) + '</b>');
     const wav = await grabar(Math.min(8, 1.8 + referencia.split(/\s+/).length * 0.55), n => { if (cont && n > .02) cont.style.opacity = String(.6 + Math.min(.4, n * 2)); });
     if (cont) cont.style.opacity = '1';
     m('⏳ Azure está calificando…');
-    const r = await calificar(referencia, wav);
+    const r = await calificar(referencia, wav, idioma);
     m(htmlNota(r));
     try { if (r.total >= 85 && typeof stars === 'function') stars(1); } catch (e) { }
     return r;

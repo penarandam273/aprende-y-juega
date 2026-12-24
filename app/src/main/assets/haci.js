@@ -265,6 +265,7 @@ const HACI = (() => {
       if (s) { setTimeout(() => { cerrar(); go(s.id); }, 700); return {html: `¡Vamos! Te abro <b>${esc(s.e || '')} ${esc(s.t)}</b>.`}; }
     }
     if (/(plan|que (hago|estudio|aprendo)) (de )?hoy|mi plan/.test(n)) { plan(); return null; }
+    { const mi = n.match(/(aprender|practicar|clase de|ensename|enseñame|hablar|curso de) (el |en )?(ingles|frances|portugues|italiano|aleman)\b/); if (mi && typeof IDI !== 'undefined') { const cod = {ingles: 'en', frances: 'fr', portugues: 'pt', italiano: 'it', aleman: 'de'}[mi[3]]; setTimeout(() => { cerrar(); IDI.abrir(cod); }, 700); return {html: `🌍 ¡Vamos a aprender ${mi[3]}! Te abro <b>Idiomas con Aura</b>: lección de hoy, conversación, pronunciación y niveles.`}; } }
     if (/(actualiza(r)? (la )?app|busca(r)? actualizacion|version nueva|nueva version|hay actualizacion)/.test(n) && typeof ACTUALIZADOR !== 'undefined') { ACTUALIZADOR.revisar(true); return {html: `🔄 Estoy revisando si hay una versión nueva (tienes la ${esc(ACTUALIZADOR.instalada().nombre)}). Si la hay, te muestro las novedades para instalarla.`}; }
     if (/(respaldo|copia de seguridad|claro ?drive|guardar todo|pasar (todo )?a otra tablet)/.test(n)) { setTimeout(() => { cerrar(); go('respaldo'); }, 600); return {html: '☁️ Te abro el respaldo: ahí guardas una copia de todo en tu Claro drive o la cargas en otra tablet.'}; }
     if (/(ensename|enseñame|quiero aprender|aprender|clase de|como empiezo a) (a )?(programar|programacion|crear (un )?juegos?|hacer (un )?videojuegos?)/.test(n)) { setTimeout(() => { cerrar(); go('codigo'); }, 600); return {html: '🕹️ ¡Me encanta! Te abro <b>Programa y crea juegos</b>: empezamos por variables, condiciones y bucles, y luego armamos tu propio juego. Pregúntame cualquier duda mientras programas.'}; }
@@ -454,6 +455,11 @@ const HACI = (() => {
   async function respuestaLocal(q, fuentes) {
     const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
     if (calc) return {html: `🧮 <b>${esc(calc.t)}</b>`, voz: calc.t.replace(/\*/g, ' por ').replace(/\//g, ' entre ')};
+    // 📖 diccionario de 42.000 palabras (Wikcionario): «qué significa efímero», «definición de ubicuo»
+    if (typeof LEXICO !== 'undefined') {
+      const w = LEXICO.palabraPedida(q), d = w ? await LEXICO.buscar(w).catch(() => null) : null;
+      if (d) return {html: LEXICO.html(d) + '<br><small class="muted">Diccionario de Haci (Wikcionario)</small>', voz: d.palabra + '. ' + d.def + (d.sin ? '. Sinónimos: ' + d.sin : ''), completa: true};
+    }
     // 🧠 lo que Aura aprendió con Azure (u otro motor): se guarda para siempre y no necesita internet
     if (typeof AZCEREBRO !== 'undefined' && !/(como se dice|traduce|traducir)/.test(norm(q))) {
       const ap = await AZCEREBRO.recordar(q).catch(() => null);

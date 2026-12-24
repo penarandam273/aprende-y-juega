@@ -85,12 +85,22 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        guardarEnlace(getIntent());
         super.onCreate(savedInstanceState);
 
         web = new WebView(this);
         setContentView(web);
 
         WebSettings s = web.getSettings();
+        // ⚡ fluidez: con memoria suficiente, el WebView prepara la parte de abajo de la pantalla antes de desplazarse
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(mi);
+            boolean pocaMemoria = am == null || am.isLowRamDevice() || mi.totalMem < 3L * 1024 * 1024 * 1024;
+            if (Build.VERSION.SDK_INT >= 23 && !pocaMemoria) s.setOffscreenPreRaster(true);
+            web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        } catch (Exception ignored) { }
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -660,6 +670,10 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Enlace aprendejuega://… recibido (Conectar-Drive.cmd desde el PC). Se entrega una sola vez. */
+        @JavascriptInterface
+        public String tomarEnlace() { String e = enlacePendiente; enlacePendiente = null; return e == null ? "" : e; }
+
         /** Versión instalada: "versionName|versionCode" (para el agente de actualizaciones). */
         @JavascriptInterface
         public String versionApp() {
@@ -937,5 +951,17 @@ public class MainActivity extends Activity {
             startActivity(i);
             avisarActualizacion("instalando", "");
         } catch (Exception e) { avisarActualizacion("error", "No se pudo abrir el instalador: " + e.getMessage()); }
+    }
+
+    // ---------- enlaces aprendejuega://conectar (Google/Drive desde el PC) ----------
+    String enlacePendiente = null;
+    void guardarEnlace(Intent i) {
+        try { if (i != null && i.getData() != null && "aprendejuega".equals(i.getData().getScheme())) enlacePendiente = i.getData().toString(); } catch (Exception e) { }
+    }
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        guardarEnlace(intent);
+        if (enlacePendiente != null && web != null) web.evaluateJavascript("window.revisarEnlace && window.revisarEnlace()", null);
     }
 }

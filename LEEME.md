@@ -1,3 +1,21 @@
+# Aprende y Juega 2.13
+
+## Novedades de la versión 2.13
+- **🌍 Idiomas con Aura** (sección nueva): inglés, francés, portugués, italiano y alemán. Lección de hoy con palabras
+  nuevas y repaso espaciado, pronunciación calificada palabra por palabra (y con 🔷 Azure, nota de 0 a 100), conversaciones
+  guiadas sin internet y conversación libre con el cerebro que corrige los errores. Niveles A1 → C1: se gana XP y se sube
+  con un examen de 10 preguntas. Se abre también diciéndole a Aura «quiero aprender francés».
+- **📖 Léxico de 42.000 palabras** en Saberes de Haci, con 90.000 formas (plurales y conjugaciones), sinónimos, buscador
+  mientras se escribe, palabra del día y quiz en tres niveles. Aura responde «¿qué significa…?» sin internet.
+  Definiciones del Wikcionario en español (CC BY-SA 4.0), procesadas por reader.dict; se cargan por letra.
+- **🏛️ Pensadores y filósofos**: 130 frases con autor, época y explicación, y el juego «¿Quién lo dijo?».
+  **Refranes**: de 153 a 228.
+- **☁️ Cuentas de Google**: varias cuentas, cada una con su correo; se conecta desde el PC con «Conectar-Drive.cmd»
+  (enlace aprendejuega://conectar por USB).
+- **⚡ Fluidez**: toques sin espera, animaciones en pausa al desplazar o sin uso, modo liviano automático si la tablet va
+  lenta (mide los cuadros por segundo) y el WebView prepara la pantalla antes de desplazar en tablets con memoria.
+- Prueba: `node herramientas/pruebas/prueba-2.13.js`.
+
 # Aprende y Juega 2.12
 
 ## Novedades de la versión 2.12: 🔄 agente de actualizaciones

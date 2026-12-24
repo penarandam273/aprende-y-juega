@@ -1159,6 +1159,7 @@ function sabIndice() {
   SAB_REFRANES.forEach(([r, s]) => add('Refrán', r, s, `«${r}» — ${s}`));
   SAB_HISTORIA.forEach(h => add('Historia', h.t, h.d + ' ' + h.r, `${h.a < 0 ? -h.a + ' a. C.' : h.a}: ${h.t}. ${h.d}`));
   SAB_CURIOSOS.forEach(([d, c]) => add('Dato curioso', c + ' ' + d, '', d));
+  if (typeof SAB_PENSADORES !== 'undefined') SAB_PENSADORES.forEach(([c, a, e, x]) => add('Pensadores', a + ' ' + c, x, `«${c}» — ${a} (${e}). ${x}`));
   SAB_GUIAS.forEach(g => g.fichas.forEach(([t, x]) => add('Guía de ' + g.n, g.n + ' ' + t, x, `${t}: ${x}`)));
   return (SAB_INDICE = L);
 }
