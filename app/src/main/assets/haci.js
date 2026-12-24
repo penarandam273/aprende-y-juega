@@ -57,9 +57,10 @@ const HACI = (() => {
   }
 
   // ---------- voz de Haci ----------
-  const limpiarVoz = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
+  // el texto se prepara para la voz (prepararVoz en voz.js): sin símbolos ni citas, con pausas naturales y cortado en una oración
+  const limpiarVoz = h => typeof prepararVoz === 'function' ? prepararVoz(h, 1e9) : String(h || '').replace(/<[^>]+>/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
   function habla(texto, idioma = 'es-CO') {
-    const t = limpiarVoz(texto); if (!t) return;
+    const t = typeof prepararVoz === 'function' ? prepararVoz(texto, 1400) : limpiarVoz(texto); if (!t) return;
     avatarHabla(Math.min(12000, 600 + t.length * 60));
     // con Azure (o con un audio de Azure ya guardado en la tablet) habla con voz natural; si no, la voz de Android
     if (typeof AZURE !== 'undefined') { AZURE.hablar(t, idioma).then(ok => { if (!ok) hablaLocal(t, idioma); }, () => hablaLocal(t, idioma)); return; }
@@ -539,7 +540,7 @@ Mensaje: ${q}`;
     const fijar = html => { d.innerHTML = html; chat[chat.length - 1].html = html; };
     if (hayMotor()) {
       d.innerHTML = `<span class="muted">🧠 ${esCompleja(q) ? 'Razonando paso a paso…' : 'Pensando…'}</span>`;
-      try { const html = await razonar(q, fuentes, d, {primero: 12000, total: esCompleja(q) ? 90000 : 45000}); if (html) { habla(html.split(/Respuesta/i).pop().slice(0, 900), /\b(the|is|are|you|what|how|i)\b/i.test(q) ? 'en-US' : 'es-CO'); return null; } } catch (e) { /* sigue sin IA */ }
+      try { const html = await razonar(q, fuentes, d, {primero: 12000, total: esCompleja(q) ? 90000 : 45000}); if (html) { habla(html.split(/Respuesta/i).pop(), /\b(the|is|are|you|what|how|i)\b/i.test(q) ? 'en-US' : 'es-CO'); return null; } } catch (e) { /* sigue sin IA */ }
     }
     // Sin Gemini (o si tardó): calculadora, el «Pregúntale» de Aura y lo que encontró en las bibliotecas
     const calc = fuentes.find(f => f.de === 'Calculadora de Haci');
@@ -549,7 +550,7 @@ Mensaje: ${q}`;
     if (r && r.html && !r.noEntiende && !/No encontré|Puedo ayudarte con/.test(r.html)) { fijar(r.html); habla(r.voz || r.html); return null; }
     if (fuentes.length) {
       fijar(`Esto encontré para ti 📚:<br>${fuentes.slice(0, 4).map(f => `<b>${esc(f.de)}</b><br>${esc(f.t)}`).join('<br><br>')}${hayMotor() ? '' : '<br><br><small class="muted">Con la clave de Gemini, de Groq o el cerebro de Azure puedo razonarlo contigo paso a paso.</small>'}`);
-      habla(fuentes[0].t.slice(0, 500));
+      habla(fuentes[0].t);
       return null;
     }
     const html = 'Hmm, eso no lo tengo sin internet 🤔. Puedo ayudarte con inglés («¿cómo se dice mariposa?»), tus materias («¿qué es la fotosíntesis?»), cálculos («cuánto es 15% de 80000»), abrir secciones («abre ajedrez») o tu plan de hoy. Con internet y la clave de Gemini puedo responder todo lo demás.';

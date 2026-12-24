@@ -69,6 +69,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsListo = false;
+    // voz fluida: la voz elegida por idioma se guarda (buscarla cada vez es lento) y no se cambia el idioma si ya está puesto
+    private final java.util.HashMap<String, Voice> cacheVoz = new java.util.HashMap<>();
+    private String claveVozActual = null;
     /** -100 sin respuesta del motor todavía, 0 iniciado bien, -1 falló al iniciar */
     private int ttsEstado = -100;
     private boolean ttsReintento = false;
@@ -220,6 +223,7 @@ public class MainActivity extends Activity {
             }
             {
                 ttsListo = true;
+                cacheVoz.clear(); claveVozActual = null;
                 ponerIdioma("es-CO");
                 tts.setSpeechRate(0.95f);
                 // Por el canal de medios: así el micrófono no la deja bajita ni cortada
@@ -294,22 +298,31 @@ public class MainActivity extends Activity {
     }
 
     /** Busca una voz femenina instalada para el idioma (sirve para la voz de Haci). */
+    /** Voz de mujer para Aura y Haci. Prefiere voces instaladas en la tablet (las de red se cortan si la señal es floja),
+     *  del idioma exacto, de buena calidad y de poca demora. Se busca una sola vez por idioma. */
     private Voice vozMujer(String tag) {
+        if (cacheVoz.containsKey(tag)) return cacheVoz.get(tag);
+        Voice mejor = null; int puntos = Integer.MIN_VALUE;
         try {
             String lang = Locale.forLanguageTag(tag).getLanguage();
-            Voice mejor = null;
             for (Voice v : tts.getVoices()) {
                 if (v.getLocale() == null || !lang.equals(v.getLocale().getLanguage())) continue;
                 if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
                 String n = v.getName().toLowerCase(Locale.ROOT);
                 boolean mujer = n.contains("female") || n.contains("-sfb") || n.contains("-esf") || n.contains("-eea") || n.contains("-eee") || n.contains("-sfc") || n.contains("-tpf") || n.contains("-iob") || n.contains("-iog");
                 if (!mujer) continue;
-                if (mejor == null || (v.getLocale().toLanguageTag().equalsIgnoreCase(tag) && !mejor.getLocale().toLanguageTag().equalsIgnoreCase(tag))) mejor = v;
+                int p = 0;
+                if (!v.isNetworkConnectionRequired() && !n.contains("network")) p += 1000;   // local: sin cortes
+                if (v.getLocale().toLanguageTag().equalsIgnoreCase(tag)) p += 200;
+                p += v.getQuality() / 10;            // 100 (muy baja) … 500 (muy alta)
+                p += (500 - v.getLatency()) / 10;    // menos demora, más fluida
+                if (p > puntos) { puntos = p; mejor = v; }
             }
-            return mejor;
-        } catch (Exception e) {
-            return null;
-        }
+        } catch (Exception e) { mejor = null; }
+        // si la única voz de mujer necesita internet, mejor la voz local del idioma (no se corta)
+        if (mejor != null && (mejor.isNetworkConnectionRequired() || mejor.getName().toLowerCase(Locale.ROOT).contains("network"))) mejor = null;
+        cacheVoz.put(tag, mejor);
+        return mejor;
     }
 
     private void ponerIdioma(String tag) {
@@ -492,7 +505,7 @@ public class MainActivity extends Activity {
             // Une trozos seguidos del mismo idioma y velocidad, y quita los que no tienen letras
             ArrayList<String[]> unidos = new ArrayList<>();
             for (String[] x : segs) {
-                String t = x[0] == null ? "" : x[0].trim();
+                String t = x[0] == null ? "" : x[0].replaceAll("[\\p{So}\\p{Cs}\\uFE0F\\u200D]+", " ").replaceAll("[•·|*#_~`]+", ", ").replaceAll("\\s+", " ").trim();
                 if (!t.matches("(?s).*[\\p{L}\\d].*")) continue;
                 String aura = x.length > 3 ? x[3] : "0";
                 String[] u = unidos.isEmpty() ? null : unidos.get(unidos.size() - 1);
@@ -501,13 +514,14 @@ public class MainActivity extends Activity {
             }
             int n = 0;
             for (String[] x : unidos) {
-                ponerIdioma(x[1]);
-                if ("1".equals(x[3])) {
-                    // Voz de Haci: voz femenina y un tono un poco más alto, como Aura
-                    Voice f = vozMujer(x[1]);
-                    if (f != null) tts.setVoice(f);
-                    tts.setPitch(1.12f);
-                } else tts.setPitch(1f);
+                String claveVoz = x[1] + "|" + x[3];
+                if (!claveVoz.equals(claveVozActual)) {   // cambiar idioma o voz cuesta: solo si es otro
+                    ponerIdioma(x[1]);
+                    if ("1".equals(x[3])) { Voice f = vozMujer(x[1]); if (f != null) tts.setVoice(f); }
+                    claveVozActual = claveVoz;
+                }
+                // Voz de Haci y Aura: femenina, con el tono apenas más alto (más alto suena robótico)
+                tts.setPitch("1".equals(x[3]) ? 1.04f : 1f);
                 float v = 1f;
                 try { v = Float.parseFloat(x[2]); } catch (Exception ignored) { }
                 tts.setSpeechRate(v);

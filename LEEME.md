@@ -1,3 +1,16 @@
+# Aprende y Juega 2.14
+
+## Novedades de la versión 2.14: 🗣️ Aura y Haci hablan fluido
+- **Texto preparado para la voz** (`voz.js`, función `prepararVoz`): sin emojis, símbolos, citas [1], enlaces, asteriscos
+  ni «Fuentes: …»; listas y párrafos se vuelven pausas naturales; lee bien a. C., d. C., p. ej., etc., %, °C, km/h;
+  un emoji entre frases deja una coma; los textos largos se cortan al final de una oración (antes se cortaban a la mitad
+  de una palabra). Lo usan Haci, Teacher Aura y la voz general de la app.
+- **Azure sin silencios**: los textos largos se dicen por partes (oraciones completas) y la siguiente se prepara mientras
+  suena la actual; ya no cambia a la voz de Android a mitad de una respuesta. El botón de silencio detiene todo.
+- **Android**: elige una voz de mujer instalada en la tablet (las voces de red se cortan con señal floja), la de mejor
+  calidad y menor demora; la busca una sola vez por idioma; no vuelve a cambiar el idioma si ya está puesto; tono más
+  natural (1,04 en vez de 1,12). Teacher Aura usa la misma voz de Aura que Haci.
+
 # Aprende y Juega 2.13
 
 ## Novedades de la versión 2.13

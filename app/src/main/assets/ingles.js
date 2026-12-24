@@ -215,6 +215,8 @@ function textoParaVoz(h) {
     .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, ' ').replace(/[«»“”"]/g, '')
     .replace(/_( _)*/g, ' ').replace(/=/g, ', ').replace(/\s+([.,:;!?])/g, '$1').replace(/([.!?])\.+/g, '$1').replace(/\s+/g, ' ').replace(/^[,.\s]+/, '').trim();
 }
+// la voz fluida (voz.js) termina de preparar el texto: abreviaturas, citas, símbolos y pausas
+{ const textoParaVoz0 = textoParaVoz; textoParaVoz = h => { const t = textoParaVoz0(h); return typeof prepararVoz === 'function' ? prepararVoz(t, 1e9) : t; }; }
 function hablarSecuencia(segs) {
   segs = segs.filter(x => x.t && /[\p{L}\d]/u.test(x.t));
   if (!segs.length) return;
@@ -234,9 +236,9 @@ function owlHabla(html, despues, lento) {
   const segs = [];
   String(html).replace(/<button[\s\S]*?<\/button>/g, ' ').split(/(<b(?:\s[^>]*)?>[\s\S]*?<\/b>)/).forEach(parte => {
     const en = /^<b[\s>]/.test(parte), t = textoParaVoz(parte);
-    if (t) segs.push({t, l: en ? 'en-US' : 'es-CO', v: en ? .85 : 1});
+    if (t) segs.push({t, l: en ? 'en-US' : 'es-CO', v: en ? .85 : 1, a: true});   // a: la misma voz de Aura en toda la app
   });
-  if (despues) segs.push({t: despues, l: 'en-US', v: lento ? .6 : .85});
+  if (despues) segs.push({t: despues, l: 'en-US', v: lento ? .6 : .85, a: true});
   hablarSecuencia(segs);
 }
 const owlBox = (txt) => `<div class="owlb"><div class="owli">${auraAv(52)}</div><div class="owlm" id="owl">${txt}</div></div>`;

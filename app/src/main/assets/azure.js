@@ -91,21 +91,57 @@ const AZURE = (() => {
     const u = new Uint8Array(partes.reduce((n, x) => n + x.length, 0)); let k = 0; partes.forEach(x => { u.set(x, k); k += x.length; });
     return u;
   }
-  let audio = null;
-  function parar() { if (audio) { try { audio.onended = null; audio.pause(); } catch (e) { } audio = null; } }
-  function sonar(b64) {
+  let audio = null, turnoLargo = 0;
+  function pararAudio() { if (audio) { try { audio.onended = null; audio.pause(); } catch (e) { } audio = null; } }
+  function parar() { turnoLargo++; pararAudio(); }
+  function sonar(b64, fin = true) {
     return new Promise(ok => {
-      parar();
+      pararAudio();
       const a = new Audio('data:audio/mpeg;base64,' + b64); audio = a;
-      a.onended = () => { audio = null; ok(true); if (window.onHablaFin) window.onHablaFin(); };
+      a.onended = () => { audio = null; ok(true); if (fin && window.onHablaFin) window.onHablaFin(); };
       a.onerror = () => { audio = null; ok(false); };
       const p = a.play(); if (p && p.catch) p.catch(() => ok(false));
     });
   }
   // ¿Aura habla con un audio de Azure? Sí si ya está guardado en la tablet o si Azure está disponible.
   // Devuelve true si sonó; false para que Aura use la voz de Android.
+  // textos largos: por oraciones, en partes de hasta ~450 letras; la siguiente se prepara mientras suena la actual
+  function partirTexto(t, max = 450) {
+    const out = []; let b = '';
+    (t.match(/[^.!?¡¿]+[.!?]+["»)]?\s*|[^.!?]+$/g) || [t]).forEach(o => { if (b && (b + o).length > max) { out.push(b.trim()); b = ''; } b += o; });
+    if (b.trim()) out.push(b.trim());
+    return out.flatMap(x => x.length <= 700 ? [x] : (x.match(/.{1,600}(\s|$)/g) || [x]).map(y => y.trim()));
+  }
+  async function obtenerAudio(s, idioma) {
+    const k = clave(s, idioma), g = await leerAudio(k); if (g && g.b64) return g.b64;
+    if (!usable()) return null;
+    let b = null; try { b = await sintetizar(s, idioma); } catch (e) { revisar(-1); }
+    if (b) guardarAudio(k, b);
+    return b;
+  }
+  async function hablarLargo(t, idioma) {
+    const partes = partirTexto(t), yo = ++turnoLargo;
+    let actual = await obtenerAudio(partes[0], idioma);
+    if (!actual || yo !== turnoLargo) return false;
+    (async () => {
+      for (let i = 0; i < partes.length; i++) {
+        const siguiente = i + 1 < partes.length ? obtenerAudio(partes[i + 1], idioma) : null;
+        const ok = await sonar(actual, i === partes.length - 1);
+        if (!ok || yo !== turnoLargo || !siguiente) return;
+        actual = await siguiente;
+        if (yo !== turnoLargo) return;
+        if (!actual) {   // si Azure falla a mitad, el resto lo dice la voz de Android (sin repetir lo ya dicho)
+          const resto = partes.slice(i + 1).join(' ');
+          try { if (window.Android && Android.speakAura) Android.speakAura(resto, idioma); } catch (e) { }
+          return;
+        }
+      }
+    })();
+    return true;
+  }
   async function hablar(texto, idioma = 'es-CO') {
-    const t = String(texto || '').trim(); if (!t || t.length > MAX_TEXTO || cfg().voz === false) return false;
+    const t = String(texto || '').trim(); if (!t || cfg().voz === false) return false;
+    if (t.length > MAX_TEXTO) return hablarLargo(t, idioma);
     const k = clave(t, idioma), g = await leerAudio(k);
     if (g && g.b64) { const ok = await Promise.race([sonar(g.b64), new Promise(r => setTimeout(() => r(true), 400))]); return ok; }
     if (!usable()) return false;
@@ -228,7 +264,7 @@ const AZURE = (() => {
     return {es: [...new Set(es)], en: [...new Set(en)]};
   }
 
-  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota, pedir, narrar};
+  return {lista, usable, hablar, parar, evaluar, calificar, grabar, ajustes, guardarVoces, frasesComunes, estado, contar, htmlNota, pedir, narrar, partirTexto};
 })();
 
 // La voz de la app también se detiene con el botón de silencio
