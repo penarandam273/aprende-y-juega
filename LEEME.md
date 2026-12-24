@@ -1,3 +1,16 @@
+# Aprende y Juega 2.9
+
+## Novedades de la versión 2.9: 🔷 Azure opcional (nada depende de Azure)
+- Con la cuenta de estudiante de Azure (recurso **Voz / Speech**, plan **Gratis F0**), Aura habla con **voz natural**
+  (Salomé, español de Colombia; Jenny, inglés) y la práctica de pronunciación tiene **🎯 Calificar (Azure)**: nota de
+  0 a 100 con precisión, fluidez y cada palabra.
+- Cada audio de Azure se guarda en la tablet («📥 Guardar voces para sin internet» guarda de una vez las frases de
+  Aura y unas 300 palabras de inglés). Los audios viajan en el respaldo de Claro drive.
+- Si Azure caduca o se cancela (responde que la clave no sirve), la app deja de llamarlo por 24 horas, lo avisa en
+  ⚙️ Ajustes → 🔷 Azure, y sigue con los audios guardados y la voz de Android. La pronunciación vuelve a la de Android.
+- Se conecta en ⚙️ Ajustes de papá (con PIN) → 🔷 Azure: región y Clave 1. La clave no viaja en los respaldos.
+- La llamada a Azure la hace Android (`azurePedir` en MainActivity.java), no el WebView. Prueba: `node herramientas/pruebas/prueba-azure.js`.
+
 # Aprende y Juega 2.8
 
 ## Novedades de la versión 2.8

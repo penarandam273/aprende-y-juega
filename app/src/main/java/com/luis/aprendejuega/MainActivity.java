@@ -628,6 +628,37 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "No se pudo: " + e.getMessage(); }
         }
 
+        /** Llamada a Azure (voz y pronunciación) hecha desde Android: sin bloqueos CORS del WebView.
+         *  Responde en window.onAzure(id, estado, base64). headersJson = {"Nombre":"valor"}. Plazo: 20 s. */
+        @JavascriptInterface
+        public void azurePedir(final String id, final String url, final String headersJson, final String bodyB64) {
+            new Thread(() -> {
+                int codigo = 0; String b64 = "";
+                java.net.HttpURLConnection c = null;
+                try {
+                    if (!url.startsWith("https://") || !url.contains(".microsoft.com/")) throw new Exception("solo Azure");
+                    c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(8000); c.setReadTimeout(20000);
+                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                    JSONObject h = new JSONObject(headersJson);
+                    java.util.Iterator<String> it = h.keys();
+                    while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    byte[] cuerpo = Base64.decode(bodyB64, Base64.DEFAULT);
+                    try (OutputStream os = c.getOutputStream()) { os.write(cuerpo); }
+                    codigo = c.getResponseCode();
+                    java.io.InputStream in = codigo < 400 ? c.getInputStream() : c.getErrorStream();
+                    if (in != null) {
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[16384]; int n;
+                        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                        in.close(); b64 = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+                    }
+                } catch (Exception e) { codigo = -1; b64 = ""; }
+                finally { if (c != null) c.disconnect(); }
+                final String js = "window.onAzure && window.onAzure(" + JSONObject.quote(id) + "," + codigo + "," + JSONObject.quote(b64) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            }).start();
+        }
+
         /** Comparte un texto (por ejemplo un resumen) con cualquier app. */
         @JavascriptInterface
         public void shareText(String texto, String titulo) {

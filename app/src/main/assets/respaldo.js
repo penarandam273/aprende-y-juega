@@ -2,7 +2,7 @@
 // Claro drive no tiene una conexión directa para apps (como Apps Script en Google), así que el respaldo se manda
 // con «Compartir» de Android (eliges Claro drive) o con «Guardar como…» (eliges carpeta o nube). Para volver a
 // cargarlo, se abre el archivo desde Claro drive o desde Descargas.
-// Lleva: perfiles, progreso, tareas, ajustes, libros y bibliotecas descargadas y lo que Aura aprendió.
+// Lleva: perfiles, progreso, tareas, ajustes, libros y bibliotecas descargadas, lo que Aura aprendió y los audios de Azure.
 // NO lleva las claves (Gemini, Groq ni el token de Google): papá las vuelve a poner si cambia de equipo.
 'use strict';
 
@@ -68,7 +68,8 @@ const RESPALDO = (() => {
       local[k] = v;
     }
     const haci = await leerBD('haci', 'items'), estudio = await aTexto(await leerBD('aj_estudio', 'p'));
-    return {app: 'Aprende y Juega', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), local, bd: {haci, estudio}};
+    const voces = await leerBD('aj_azure', 'voz');   // los audios de Azure viajan en el respaldo: sirven aunque Azure caduque
+    return {app: 'Aprende y Juega', tipo: 'respaldo', version: 1, fecha: new Date().toISOString(), local, bd: {haci, estudio, voces}};
   }
 
   async function empacar(obj) {
@@ -120,7 +121,8 @@ const RESPALDO = (() => {
     }
     const nb = await escribirBD('haci', 'items', (r.bd && r.bd.haci) || [], 'id');
     const ne = await escribirBD('aj_estudio', 'p', await deTexto((r.bd && r.bd.estudio) || []));
-    return `Respaldo del ${new Date(r.fecha).toLocaleDateString('es-CO')} cargado: ${n} datos, ${nb} libros y bibliotecas, ${ne} dibujos. La app se reinicia…`;
+    const nv = await escribirBD('aj_azure', 'voz', (r.bd && r.bd.voces) || [], 'k');
+    return `Respaldo del ${new Date(r.fecha).toLocaleDateString('es-CO')} cargado: ${n} datos, ${nb} libros y bibliotecas, ${ne} dibujos y ${nv} audios de Azure. La app se reinicia…`;
   }
 
   // ---------- pantalla ☁️ Respaldo ----------

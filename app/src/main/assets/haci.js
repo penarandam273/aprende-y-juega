@@ -61,8 +61,13 @@ const HACI = (() => {
   function habla(texto, idioma = 'es-CO') {
     const t = limpiarVoz(texto); if (!t) return;
     avatarHabla(Math.min(12000, 600 + t.length * 60));
+    // con Azure (o con un audio de Azure ya guardado en la tablet) habla con voz natural; si no, la voz de Android
+    if (typeof AZURE !== 'undefined') { AZURE.hablar(t, idioma).then(ok => { if (!ok) hablaLocal(t, idioma); }, () => hablaLocal(t, idioma)); return; }
+    hablaLocal(t, idioma);
+  }
+  function hablaLocal(t, idioma) {
     if (window.Android && Android.speakAura) { try { Android.speakAura(t, idioma); return; } catch (e) {} }
-    if (idioma.startsWith('en') && typeof speakEn === 'function') speakEn(t); else speak(t);
+    if (idioma.startsWith('en') && typeof speakEn0 === 'function') speakEn0(t); else if (idioma.startsWith('en') && typeof speakEn === 'function') speakEn(t); else speak(t);
   }
 
   // ---------- burbuja y panel ----------
@@ -704,9 +709,10 @@ Mensaje: ${q}`;
     const pinta = (msg = '') => {
       const w = lista[i % lista.length];
       cont.innerHTML = `<div class="card" style="text-align:center"><b>🎤 Di esta palabra en inglés</b><div style="font-size:36px;font-weight:700;margin:8px">${esc(w)}</div>
-        <div class="row" style="justify-content:center;gap:8px"><button class="sec" id="prE">🔊 Escuchar</button><button id="prD">🎤 Decirla</button><button class="sec" id="prS">▶ Siguiente</button></div><div id="prM" style="margin-top:8px">${msg}</div></div>`;
+        <div class="row" style="justify-content:center;gap:8px"><button class="sec" id="prE">🔊 Escuchar</button><button id="prD">🎤 Decirla</button>${typeof AZURE !== 'undefined' && AZURE.usable() ? '<button id="prAz">🎯 Calificar (Azure)</button>' : ''}<button class="sec" id="prS">▶ Siguiente</button></div><div id="prM" style="margin-top:8px">${msg}</div></div>`;
       $('#prE').onclick = () => habla(w, 'en-US');
       $('#prS').onclick = () => { i++; pinta(); };
+      const az = $('#prAz'); if (az) az.onclick = async () => { const M = $('#prM'); try { const r = await AZURE.evaluar(w, M); calificar(w, r.total >= 70); } catch (e) { M.textContent = '😕 ' + e.message; } };
       $('#prD').onclick = () => {
         $('#prM').textContent = '👂 Te escucho…';
         escucharEn(l => {

@@ -76,5 +76,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v2.8.$VERSION_CODE" AprendeJuega.apk --title "Aprende y Juega 2.8.$VERSION_CODE" \
+          gh release create "v2.9.$VERSION_CODE" AprendeJuega.apk --title "Aprende y Juega 2.9.$VERSION_CODE" \
             --notes "Se instala encima de la versión anterior sin perder el progreso. Teacher Owl usa la clave gratis de Gemini que se pone en ⚙️ Ajustes (con el PIN de papá)." --latest

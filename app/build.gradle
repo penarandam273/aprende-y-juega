@@ -12,7 +12,7 @@ android {
         targetSdk 34
         // Cada compilacion en GitHub sube el numero (1000 + corrida): siempre mayor que las de la Central, se instala encima.
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1000')
-        versionName "2.8." + (System.getenv('VERSION_CODE') ?: '1000')
+        versionName "2.9." + (System.getenv('VERSION_CODE') ?: '1000')
     }
 
     // Llave fija: así las próximas versiones se instalan encima sin borrar el progreso de los niños.
